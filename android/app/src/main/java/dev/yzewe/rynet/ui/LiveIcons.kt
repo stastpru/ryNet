@@ -10,10 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -72,7 +70,7 @@ fun LiveIcon(
 ) {
     val live = remember(icon) { liveFor(icon) }
     if (live == null) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = modifier.iconMotion(source, motionFor(icon)).popOnChange(checked).size(size))
+        GenericIcon(icon, checked, source, tint, modifier, size)
         return
     }
     val parts = remember(live) { Parts(live, checked) }
@@ -111,7 +109,7 @@ fun LiveIcon(
     }
     Canvas(modifier.size(size)) {
         val s = this.size.minDimension / 24f
-        scale(s, s, pivot = Offset.Zero) { clipRect(0f, 0f, 24f, 24f) { live.draw(this, parts, tint) } }
+        scale(s, s, pivot = Offset.Zero) { live.draw(this, parts, tint) }
     }
 }
 
@@ -147,7 +145,7 @@ internal class Parts(live: Live, checked: Boolean?) {
 private val Still = floatArrayOf(0f, 0f, 0f, 0f)
 
 internal class Live(
-    val glyph: Float = 1f,
+    val glyph: Float = 0f,
     val rest: (Float) -> FloatArray = { Still },
     val toggle: suspend CoroutineScope.(Boolean, Parts) -> Unit,
     val tap: suspend CoroutineScope.(Parts) -> Unit = {},
@@ -156,63 +154,54 @@ internal class Live(
 
 private fun liveFor(icon: ImageVector): Live? = when (icon) {
     Glyph.Power -> PowerLive
-
-    Glyph.Battery -> BatteryLive
-
+    Glyph.Awake -> AwakeLive
     Glyph.Bolt -> BoltLive
-
     Glyph.Link -> LinkLive
-
     Glyph.Cut -> CutLive
-
     Glyph.Lock -> LockLive
-
     Glyph.Wallpaper -> WallpaperLive
-
     Glyph.Pulse -> PulseLive
-
     Glyph.Upload -> UploadLive
-
     Glyph.Pin -> PinLive
-
     Glyph.Speed -> SpeedLive
-
-    Glyph.Data -> DataLive
-
-    Glyph.Apps -> AppsLive
-
     Glyph.Grid -> GridLive
-
     Glyph.Swap -> SwapLive
-
-    Glyph.Route -> RouteLive
-
     Glyph.Palette -> PaletteLive
-
-    Glyph.Sort -> SortLive
-
     Glyph.Globe -> GlobeLive
-
-    Glyph.Ruler -> RulerLive
-
     Glyph.Flag -> FlagLive
-
     Glyph.Wifi -> WifiLive
-
     Glyph.Timer -> TimerLive
-
     Glyph.TimerOff -> TimerOffLive
-
     Glyph.Ping -> PingLive
-
     Glyph.IpCheck -> IpCheckLive
+    Glyph.Bell -> BellLive
+    Glyph.Heart -> HeartLive
+    Glyph.Send -> SendLive
+    Glyph.Refresh -> RefreshLive
+    Glyph.Tower -> TowerLive
+    Glyph.Ruler -> RulerLive
+    Glyph.Edit -> EditLive
+    else -> null
+}
 
-    else -> when (icon.name) {
-        "Rounded.Notifications" -> BellLive
-        "Rounded.Favorite" -> HeartLive
-        "AutoMirrored.Rounded.Send" -> SendLive
-        "Rounded.Refresh" -> RefreshLive
-        else -> null
+@Composable
+private fun GenericIcon(icon: ImageVector, checked: Boolean?, source: InteractionSource, tint: Color, modifier: Modifier, size: Dp) {
+    val line = remember(icon) { outline(icon) }
+    val fill = remember(icon) { GlyphFill.of(icon) }
+    val ink by animateFloatAsState(if (checked == true && fill != null) 1f else 0f, spring(dampingRatio = 1f, stiffness = 320f), label = "ink")
+    Canvas(modifier.iconMotion(source, motionFor(icon)).popOnChange(checked).size(size)) {
+        val k = this.size.minDimension / 24f
+        scale(k, k, pivot = Offset.Zero) {
+            val fade = (1f - (ink - 0.35f) / 0.5f).coerceIn(0f, 1f)
+            if (fade > 0f) drawPath(line, tint, alpha = fade)
+            if (fill != null && ink > 0.001f) {
+                if (ink >= 0.999f) {
+                    drawPath(fill, tint)
+                } else {
+                    clipPath(fill) { drawPath(fill, tint, style = Stroke(width = 2f + ink * 20f, join = StrokeJoin.Round)) }
+                }
+            }
+        }
     }
 }
 
@@ -334,4 +323,18 @@ internal suspend fun Channel.play(ms: Int) {
 internal suspend fun Channel.dip(to: Float, ms: Int = 90, damping: Float = 0.38f, stiffness: Float = 420f) {
     animateTo(to, tween(ms, easing = Decel))
     animateTo(0f, spring(dampingRatio = damping, stiffness = stiffness))
+}
+
+internal fun outline(icon: ImageVector): Path {
+    val out = Path()
+    fun walk(g: VectorGroup) {
+        for (n in g) {
+            when (n) {
+                is VectorPath -> out.addPath(n.pathData.toPath())
+                is VectorGroup -> walk(n)
+            }
+        }
+    }
+    walk(icon.root)
+    return out
 }

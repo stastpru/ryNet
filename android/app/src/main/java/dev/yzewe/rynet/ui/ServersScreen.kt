@@ -2,6 +2,7 @@
 
 package dev.yzewe.rynet.ui
 
+import androidx.compose.ui.draw.shadow
 import android.content.Intent
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
@@ -37,13 +38,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -60,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -118,6 +113,7 @@ fun ServersScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf<String?>(null) }
     val pick = remember { HoldPick() }
+    val fabHide = remember { FabHide() }
     BackHandler(searching) {
         searching = false
         query = ""
@@ -131,12 +127,16 @@ fun ServersScreen(
     val current = subs.getOrNull(pager.currentPage - first)
     val found = remember { androidx.compose.runtime.mutableStateMapOf<String, List<String>?>() }
     val lead = if (auto && !all) 1 else 0
+    LaunchedEffect(subs.map { it.id }) {
+        val i = subs.indexOfFirst { it.id == shown }
+        if (i >= 0 && i + first != pager.currentPage && !(all && pager.currentPage == 0)) pager.scrollToPage(i + first)
+    }
     LaunchedEffect(pager.currentPage) {
         subs.getOrNull(pager.currentPage - first)?.let { onShow(it.id) }
         runCatching { chips.animateScrollToItem((pager.currentPage + lead - 1).coerceAtLeast(0)) }
     }
     val nav = if (pane) Modifier else Modifier.navigationBarsPadding()
-    Box(Modifier.fillMaxSize().then(if (pane) Modifier.clip(MaterialTheme.shapes.extraLarge) else Modifier).background(c.surface)) {
+    Box(Modifier.fillMaxSize().then(if (pane) Modifier.clip(MaterialTheme.shapes.extraLarge) else Modifier).background(c.page)) {
         Column(Modifier.fillMaxSize()) {
             SearchBar(
                 searching, query, refreshing.isNotEmpty(), remote > 0, pane, onBack, onRefreshAll,
@@ -177,17 +177,17 @@ fun ServersScreen(
                             subTitle(x),
                             i == pager.currentPage,
                             pick = pick,
-                            loading = x.id in refreshing,
+                            loading = x.id in refreshing && menu != x.id,
                             onLongClick = { menu = x.id }
                         ) { if (i == pager.currentPage) menu = x.id else scope.launch { pager.animateScrollToPage(i) } }
                         SubMenu(pick, x, menu == x.id, servers[x.id], x.id in refreshing, actions) { menu = null }
                     }
                 }
-                item(key = "add") { SubChip(tr("Добавить", "Add"), false, icon = Icons.Rounded.Add, onClick = onAdd) }
+                item(key = "add") { SubChip(tr("Добавить", "Add"), false, icon = Glyph.Add, onClick = onAdd) }
             }
             androidx.compose.foundation.pager.HorizontalPager(
                 pager,
-                Modifier.weight(1f),
+                Modifier.weight(1f).nestedScroll(fabHide),
                 key = { if (all && it == 0) "\u0000all" else subs.getOrNull(it - first)?.id ?: it },
                 beyondViewportPageCount = 0
             ) { i ->
@@ -202,13 +202,15 @@ fun ServersScreen(
             PingFab(
                 ping,
                 { if (ping != null) onStopPing() else onPing(current.id, if (query.isBlank()) null else found[current.id].orEmpty()) },
-                Modifier.align(Alignment.BottomEnd).then(nav).padding(end = 16.dp, bottom = 16.dp)
+                Modifier.align(Alignment.BottomEnd).then(nav).padding(end = 16.dp, bottom = 16.dp),
+                hide = fabHide
             )
         } else if (all && pager.currentPage == 0 && subs.isNotEmpty()) {
             PingFab(
                 allPing,
                 { if (allPing != null) onStopPing() else onPingAll() },
-                Modifier.align(Alignment.BottomEnd).then(nav).padding(end = 16.dp, bottom = 16.dp)
+                Modifier.align(Alignment.BottomEnd).then(nav).padding(end = 16.dp, bottom = 16.dp),
+                hide = fabHide
             )
         }
     }
@@ -230,7 +232,7 @@ private fun SubChip(
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val src = remember { MutableInteractionSource() }
-    val bg by animateColorAsState(if (selected) c.primary else c.surfaceContainerHigh, Springs.effects(), label = "chipBg")
+    val bg by animateColorAsState(if (selected) c.primary else c.card, Springs.effects(), label = "chipBg")
     val fg by animateColorAsState(if (selected) c.onPrimary else c.onSurfaceVariant, Springs.effects(), label = "chipFg")
     val corner by androidx.compose.animation.core.animateDpAsState(if (selected) 18.dp else 10.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "chipCorner")
     Row(
@@ -288,21 +290,21 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
     val main = buildList {
         if (local) {
             add(
-                Act(Icons.Rounded.Add, tr("Добавить сервер", "Add server")) {
+                Act(Glyph.Add, tr("Добавить сервер", "Add server")) {
                     close()
                     actions.onAddServer()
                 }
             )
             add(
-                Act(Glyph.Bolt, tr("Убрать нерабочие", "Remove dead ones")) {
+                Act(Glyph.Bolt, tr("Удалить нерабочие", "Remove unreachable")) {
                     close()
                     actions.onRemoveDead(sub)
                 }
             )
         } else {
-            add(Act(Icons.Rounded.Refresh, if (loading) tr("Обновляю…", "Updating…") else tr("Обновить", "Update")) { if (!loading) actions.onRefresh(sub) })
+            add(Act(Glyph.Refresh, if (loading) tr("Обновляю…", "Updating…") else tr("Обновить", "Update")) { if (!loading) actions.onRefresh(sub) })
             add(
-                Act(Icons.Rounded.Edit, tr("Изменить", "Edit")) {
+                Act(Glyph.Edit, tr("Изменить", "Edit")) {
                     close()
                     actions.onEdit(sub)
                 }
@@ -333,7 +335,7 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
     }
     androidx.compose.material3.DropdownMenuPopup(expanded = open, onDismissRequest = close) {
         val groups = 3
-        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(0, groups)) {
+        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(0, groups), containerColor = MaterialTheme.colorScheme.card) {
             Column(Modifier.widthIn(min = 240.dp, max = 280.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(subTitle(sub), style = MaterialTheme.typography.titleMedium, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -372,7 +374,7 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
                                     when {
                                         left <= 0 -> tr("истекла", "expired")
                                         days == 0L -> tr("последний день", "last day")
-                                        else -> plural(days.toInt(), "день", "дня", "дней", "day")
+                                        else -> tr("осталось $days дн.", "$days d left")
                                     },
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (soon) c.error else c.onSurface,
@@ -386,7 +388,7 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
                             progress = { (used.toFloat() / info.total).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
                             color = c.primary,
-                            trackColor = c.surfaceContainerHighest,
+                            trackColor = c.inner,
                             waveSpeed = 0.dp
                         )
                     }
@@ -404,14 +406,14 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
             }
         }
         Spacer(Modifier.height(androidx.compose.material3.MenuDefaults.GroupSpacing))
-        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(1, groups)) {
+        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(1, groups), containerColor = MaterialTheme.colorScheme.card) {
             main.forEachIndexed { i, a ->
                 HoldItem(
                     pick,
                     i,
                     a.text,
                     {
-                        if (a.icon == Icons.Rounded.Refresh && loading) {
+                        if (a.icon == Glyph.Refresh && loading) {
                             LoadingIndicator(Modifier.size(24.dp), color = c.primary)
                         } else {
                             Icon(a.icon, null)
@@ -423,12 +425,12 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
             }
         }
         Spacer(Modifier.height(androidx.compose.material3.MenuDefaults.GroupSpacing))
-        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(2, groups)) {
+        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(2, groups), containerColor = MaterialTheme.colorScheme.card) {
             HoldItem(
                 pick,
                 99,
                 tr("Удалить", "Delete"),
-                { HoldIcon(Icons.Rounded.Delete, danger = true) },
+                { HoldIcon(Glyph.Delete, danger = true) },
                 androidx.compose.material3.MenuDefaults.itemShape(0, 1).shape,
                 danger = true
             ) {
@@ -473,18 +475,19 @@ private fun SearchBar(
             val full = maxWidth
             val side = 48.dp
             val width = (48.dp + (full - 48.dp) * k).coerceIn(48.dp, full)
-            val bg = androidx.compose.ui.graphics.lerp(c.surfaceContainerHigh, c.surfaceContainerHighest, fx)
+            val bg = androidx.compose.ui.graphics.lerp(c.card, c.inner, fx)
             Row(
                 Modifier
                     .width(width)
                     .height(side)
+                    .shadow(6.dp, CircleShape, ambientColor = RaisedShade, spotColor = RaisedShade)
                     .clip(CircleShape)
                     .background(bg)
                     .then(if (!open) Modifier.clickable { onOpen() } else Modifier),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Search, tr("Поиск", "Search"), tint = c.onSurface, modifier = Modifier.size(24.dp))
+                    Icon(Glyph.Search, tr("Поиск", "Search"), tint = c.onSurface, modifier = Modifier.size(24.dp))
                 }
                 if (open || k > 0.02f) {
                     Box(Modifier.weight(1f).graphicsLayer { alpha = fx }, contentAlignment = Alignment.CenterStart) {
@@ -501,7 +504,7 @@ private fun SearchBar(
                 }
                 if (open || k > 0.02f) {
                     androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.graphicsLayer { alpha = fx }) {
-                        Icon(Icons.Rounded.Close, tr("Закрыть поиск", "Close search"), tint = c.onSurfaceVariant)
+                        Icon(Glyph.Close, tr("Закрыть поиск", "Close search"), tint = c.onSurfaceVariant)
                     }
                 }
             }
@@ -512,7 +515,7 @@ private fun SearchBar(
                 if (busy) {
                     LoadingIndicator(Modifier.size(40.dp), color = c.primary)
                 } else {
-                    CircleIconButton(Icons.Rounded.Refresh, tr("Обновить все", "Update all"), onRefreshAll, size = 48.dp)
+                    CircleIconButton(Glyph.Refresh, tr("Обновить все", "Update all"), onRefreshAll, size = 48.dp, raised = true)
                 }
             }
         }

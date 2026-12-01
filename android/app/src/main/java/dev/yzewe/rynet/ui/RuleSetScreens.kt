@@ -39,10 +39,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -176,8 +172,8 @@ fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit,
         set.name.ifBlank { tr("Новый набор", "New set") },
         onBack = onBack,
         actions = {
-            if (set.size > 0) CircleIconButton(Glyph.Upload, tr("Поделиться", "Share"), { sharing = true })
-            if (saved != null) CircleIconButton(Icons.Rounded.Delete, tr("Удалить", "Delete"), { deleting = true })
+            if (set.size > 0) CircleIconButton(Glyph.Upload, tr("Поделиться", "Share"), { sharing = true }, size = 48.dp, raised = true)
+            if (saved != null) CircleIconButton(Glyph.Delete, tr("Удалить", "Delete"), { deleting = true }, size = 48.dp, raised = true)
         }
     ) {
         item(key = "look") { LookCard(set) { update(it) } }
@@ -187,9 +183,9 @@ fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit,
                     top = {
                         GroupCard {
                             Column(Modifier.padding(16.dp)) {
-                                Text(tr("Куда", "Where"), style = MaterialTheme.typography.titleMedium)
+                                Text(tr("Действие", "Action"), style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(12.dp))
-                                Choice(RuleAction.entries, set.action, { it.title }, { a -> update(set.copy(action = a, server = set.server.takeIf { a == RuleAction.Server })) })
+                                Choice(RuleAction.entries, set.action, { it.title }, { a -> update(set.copy(action = a, server = set.server.takeIf { a == RuleAction.Server })) }, raised = true)
                                 AnimatedVisibility(set.action == RuleAction.Server, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                                     ServerPicker(set.server) { update(set.copy(server = it)) }
                                 }
@@ -278,8 +274,8 @@ private fun LookCard(set: RuleSet, onChange: (RuleSet) -> Unit) {
                         colors = TextFieldDefaults.colors(
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            focusedContainerColor = c.surfaceContainerHighest,
-                            unfocusedContainerColor = c.surfaceContainerHighest
+                            focusedContainerColor = c.inner,
+                            unfocusedContainerColor = c.inner
                         ),
                         modifier = Modifier.weight(1f).remoteField(MaterialTheme.shapes.large)
                     )
@@ -407,7 +403,7 @@ private fun Entry(text: String, icon: ImageVector?, leading: (@Composable () -> 
         if (onRemove != null) {
             Spacer(Modifier.width(4.dp))
             Icon(
-                Icons.Rounded.Close,
+                Glyph.Close,
                 tr("Убрать", "Remove"),
                 tint = c.onSurfaceVariant,
                 modifier = Modifier.size(18.dp).then(
@@ -438,7 +434,7 @@ private fun AppIcon(pkg: String, size: Int) {
             runCatching { ctx.packageManager.getApplicationIcon(pkg).toBitmap(size * 3, size * 3).asImageBitmap() }.getOrNull()
         }
     }
-    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.inner)) {
         icon?.let { Image(it, null, Modifier.fillMaxSize()) }
     }
 }
@@ -455,7 +451,7 @@ private fun AddEntry(text: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.Add, null, tint = c.onSecondaryContainer, modifier = Modifier.size(16.dp))
+        Icon(Glyph.Add, null, tint = c.onSecondaryContainer, modifier = Modifier.size(16.dp))
         Text(text, color = c.onSecondaryContainer, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
@@ -463,7 +459,7 @@ private fun AddEntry(text: String, onClick: () -> Unit) {
 @Composable
 internal fun coverWarnings(settings: Settings, action: RuleAction, kind: RuleKind, values: List<String>): List<String> {
     val ctx = LocalContext.current
-    val sub = remember { SubscriptionRules.parse(Subs.list(ctx).let { all -> (all.firstOrNull { it.id == Subs.selection(ctx)?.sub } ?: all.firstOrNull())?.info?.routing }) }
+    val sub = remember { SubscriptionRules.parse(Subs.list(ctx).let { all -> (all.firstOrNull { it.id == Subs.active(ctx)?.sub } ?: all.firstOrNull())?.info?.routing }) }
     val smart = remember { ModeRules.smart() }
     val found by produceState(emptyList<String>(), settings, action, kind, values) {
         value = if (values.isEmpty()) {
@@ -644,7 +640,7 @@ internal fun ShareSetSheet(set: RuleSet, onDismiss: () -> Unit) {
                     { clipboard.setText(AnnotatedString(link)) },
                     Modifier.weight(1f),
                     accent = false,
-                    container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    container = MaterialTheme.colorScheme.inner,
                     padding = 12.dp,
                     leading = { Icon(Glyph.Copy, null, modifier = Modifier.size(20.dp)) }
                 )
@@ -720,7 +716,7 @@ internal fun ImportSetSheet(set: RuleSet, apps: List<App>, onDismiss: () -> Unit
             }
             Preview(tr("Категории", "Categories"), set.geosite, geo = true)
             Preview(tr("Сети", "Networks"), set.ips)
-            Header(tr("Куда", "Where"))
+            Header(tr("Действие", "Action"))
             Choice(RuleAction.entries, action, { it.title }, { action = it })
             AnimatedVisibility(action == RuleAction.Server, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 ServerPicker(server) { server = it }

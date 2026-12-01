@@ -117,7 +117,7 @@ internal fun ModeRulesSheet(title: String, rules: List<ModeEntry>, rest: RuleAct
                             }
                             if (more) {
                                 Box(
-                                    Modifier.fillMaxWidth().clip(Segments.shape(n - 1, n)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    Modifier.fillMaxWidth().clip(Segments.shape(n - 1, n)).background(MaterialTheme.colorScheme.card)
                                         .clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 14.dp)
                                 ) {
                                     Text(tr("Показать все (${items.size})", "Show all (${items.size})"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -154,7 +154,7 @@ private fun EntryRow(e: ModeEntry, shape: androidx.compose.ui.graphics.Shape, no
         value = withContext(Dispatchers.IO) { GeoLists.file(ctx, kind, e.value)?.let { f -> runCatching { f.useLines { it.count { l -> l.isNotBlank() && !l.startsWith("#") } } }.getOrNull() } ?: -1 }
     }
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainerHigh)
+        Modifier.fillMaxWidth().clip(shape).background(c.card)
             .then(if (e.geo) Modifier.clickable(onClick = onOpen) else Modifier)
             .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -237,7 +237,7 @@ internal fun RynetService.notification(connected: Boolean, blocked: Boolean = fa
     )
     val b = builder(CHANNEL)
         .setSmallIcon(notifIcon())
-        .setContentTitle(if (blocked) tr("Интернет заблокирован: VPN не подключён", "Internet blocked: VPN not connected") else getString(if (connected) R.string.status_on else R.string.status_connecting))
+        .setContentTitle(if (blocked) tr("Трафик заблокирован: сработала защита от утечки", "Traffic blocked: leak protection active") else getString(if (connected) R.string.status_on else R.string.status_connecting))
         .setContentIntent(open)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -248,9 +248,15 @@ internal fun RynetService.notification(connected: Boolean, blocked: Boolean = fa
     }
     b.addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stop).build())
     val l = live
-    if (connected && !blocked && l != null && l.since > 0) b.setWhen(l.since).setUsesChronometer(true)
     val settings = Settings.load(this)
     promoted = connected && !blocked && settings.requestsLiveUpdate(Build.VERSION.SDK_INT)
+    val chip = if (promoted && l != null) chipText(settings.liveChip, l) else null
+    if (chip != null && Build.VERSION.SDK_INT >= 36) {
+        b.setShowWhen(false)
+        b.setShortCriticalText(chip)
+    } else if (connected && !blocked && l != null && l.since > 0) {
+        b.setWhen(l.since).setUsesChronometer(true)
+    }
     if (promoted) {
         try {
             b.setRequestPromotedOngoing(true)
@@ -297,3 +303,13 @@ internal fun RynetService.size(b: Long): String = when {
 }
 
 internal fun RynetService.speed(bps: Long): String = size(bps) + tr("/с", "/s")
+
+private val FlagPair = Regex("[\\x{1F1E6}-\\x{1F1FF}]{2}")
+
+internal fun RynetService.chipText(kind: dev.yzewe.rynet.data.LiveChip, l: RynetService.Live): String? = when (kind) {
+    dev.yzewe.rynet.data.LiveChip.Timer -> null
+    dev.yzewe.rynet.data.LiveChip.Flag -> FlagPair.find(l.title)?.value
+    dev.yzewe.rynet.data.LiveChip.Ping -> lastPing?.takeIf { it > 0 }?.let { tr("$it мс", "$it ms") }
+    dev.yzewe.rynet.data.LiveChip.Traffic -> coreStats()?.let { size(it.up + it.down) }
+    dev.yzewe.rynet.data.LiveChip.Connections -> coreStats()?.let { (it.tcpActive + it.udpActive).toString() }
+}

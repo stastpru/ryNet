@@ -12,11 +12,11 @@ enum class RoutingMode(
     private val ruSummary: String,
     private val enSummary: String
 ) {
-    Smart("smart", "Умный", "Smart", "Российское и локальная сеть — напрямую", "Russian and local traffic goes direct"),
-    Subscription("subscription", "Подписка", "Subscription", "Правила из подписки", "Rules from the subscription"),
-    Global("global", "Всё", "All", "Весь трафик через VPN", "All traffic through VPN"),
+    Smart("smart", "Умный", "Smart", "Российские сайты и локальная сеть — напрямую", "Russian sites and local network go direct"),
+    Subscription("subscription", "Из подписки", "From subscription", "Правила из подписки", "Rules from the subscription"),
+    Global("global", "Весь трафик", "All traffic", "Весь трафик через VPN", "All traffic through VPN"),
     Custom("custom", "Своё", "Custom", "Только свои правила", "Only your own rules"),
-    Direct("direct", "Напрямую", "Direct", "Весь трафик идёт напрямую, кроме правил", "All traffic goes direct, except your rules")
+    Direct("direct", "По правилам", "Rules only", "Всё напрямую, через VPN только по правилам", "All direct, only rules use the VPN")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -38,8 +38,8 @@ enum class PingMode(
 ) {
     Tcp(0, "tcp", "TCP", "TCP", "Соединение с сервером", "Connection to the server"),
     Icmp(2, "icmp", "ICMP", "ICMP", "Эхо-запрос к серверу", "Echo request to the server"),
-    Proxy(1, "proxy", "Прокси", "Proxy", "Запрос через сервер", "Request through the server"),
-    ProxyWarm(3, "proxy2", "Прокси ×2", "Proxy ×2", "Второй запрос — без рукопожатия", "Second request — no handshake")
+    Proxy(1, "proxy", "Через сервер", "Via server", "HTTP-запрос через сервер", "HTTP request through the server"),
+    ProxyWarm(3, "proxy2", "Через сервер ×2", "Via server ×2", "Повторный запрос без учёта рукопожатия", "Repeat request without handshake")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -63,8 +63,8 @@ enum class ThemeMode(val key: String, private val ruTitle: String, private val e
 }
 
 enum class ServerSort(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Default("default", "Как есть", "Default"),
-    Ping("ping", "Пинг", "Ping"),
+    Default("default", "По умолчанию", "Default"),
+    Ping("ping", "По пингу", "By ping"),
     Name("name", "А–Я", "A–Z")
     ;
 
@@ -77,7 +77,7 @@ enum class ServerSort(val key: String, private val ruTitle: String, private val 
 enum class SubClient(val key: String, private val ruTitle: String, private val enTitle: String) {
     RyNet("rynet", "ryNet", "ryNet"),
     Happ("happ", "Happ", "Happ"),
-    Custom("custom", "Своё", "Custom")
+    Custom("custom", "Свои заголовки", "Custom headers")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -87,8 +87,8 @@ enum class SubClient(val key: String, private val ruTitle: String, private val e
 }
 
 enum class ServerView(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Groups("groups", "Группы", "Groups"),
-    Single("single", "Единый", "Single list")
+    Groups("groups", "По группам", "By groups"),
+    Single("single", "Единый список", "Single list")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -99,8 +99,7 @@ enum class ServerView(val key: String, private val ruTitle: String, private val 
 
 enum class ServerInfo(val key: String, private val ruTitle: String, private val enTitle: String) {
     Description("description", "Описание", "Description"),
-    Protocol("protocol", "Протокол", "Protocol"),
-    None("none", "Ничего", "None")
+    Protocol("protocol", "Протокол", "Protocol")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -109,10 +108,47 @@ enum class ServerInfo(val key: String, private val ruTitle: String, private val 
     }
 }
 
-enum class ServerGrid(val key: String, val title: String, val columns: Int) {
-    Two("2x1", "2×1", 2),
-    One("1x1", "1×1", 1)
+enum class ServerGrid(val key: String, private val ruTitle: String, private val enTitle: String, val columns: Int?) {
+    Auto("auto", "Авто", "Auto", null),
+    One("1x1", "Один", "One", 1),
+    Two("2x1", "Два", "Two", 2),
+    Three("3x1", "Три", "Three", 3)
     ;
+
+    val title: String get() = tr(ruTitle, enTitle)
+
+    fun fixed(widthDp: Int): Int? = columns?.takeIf { it < 3 || widthDp >= 560 }
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class HomeBg(val key: String, private val ruTitle: String, private val enTitle: String) {
+    Grain("grain", "Зерно", "Grain"),
+    Smooth("smooth", "Гладкий", "Smooth"),
+    Plain("plain", "Без фона", "Plain")
+    ;
+
+    val title: String get() = tr(ruTitle, enTitle)
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class LiveChip(val key: String, private val ruTitle: String, private val enTitle: String, val sample: String) {
+    Timer("timer", "Время подключения", "Connection time", "1:23:45"),
+    Flag("flag", "Флаг страны", "Country flag", "\uD83C\uDDEB\uD83C\uDDEE"),
+    Ping("ping", "Пинг", "Ping", "48"),
+    Traffic("traffic", "Трафик за сеанс", "Session traffic", "1,2"),
+    Connections("conns", "Активные соединения", "Active connections", "12")
+    ;
+
+    val title: String get() = tr(ruTitle, enTitle)
+    val example: String get() = when (this) {
+        Ping -> tr("$sample мс", "$sample ms")
+        Traffic -> tr("$sample ГБ", "$sample GB")
+        else -> sample
+    }
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
@@ -120,8 +156,8 @@ enum class ServerGrid(val key: String, val title: String, val columns: Int) {
 }
 
 enum class SectionDivider(val key: String, private val ruTitle: String, private val enTitle: String) {
-    None("none", "Без разделителя", "None"),
-    Gap("gap", "Зазор", "Gap")
+    None("none", "Сплошные", "Solid"),
+    Gap("gap", "С зазором", "With gap")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -138,9 +174,9 @@ enum class Fragment(
     private val ruSummary: String,
     private val enSummary: String
 ) {
-    Light("Лёгкая", "Light", "100-200", "10-20", "Крупные куски — почти без задержки", "Large chunks — almost no delay"),
-    Medium("Средняя", "Medium", "30-60", "10-30", "Если с лёгкой всё ещё режут", "If light still gets blocked"),
-    Strong("Сильная", "Strong", "5-20", "20-50", "Мелкие куски — дольше соединение", "Small chunks — slower to connect")
+    Light("Лёгкая", "Light", "100-200", "10-20", "Крупные фрагменты — почти без задержки", "Large fragments — almost no delay"),
+    Medium("Средняя", "Medium", "30-60", "10-30", "Если с лёгкой всё ещё блокирует", "If light still gets blocked"),
+    Strong("Сильная", "Strong", "5-20", "20-50", "Мелкие фрагменты — дольше соединение", "Small fragments — slower to connect")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)
@@ -164,10 +200,11 @@ data class Settings(
     val pingOnStart: Boolean = false,
     val sort: ServerSort = ServerSort.Default,
     val view: ServerView = ServerView.Groups,
-    val grid: ServerGrid = ServerGrid.Two,
     val sectionRadius: Int = 16,
     val sectionDivider: SectionDivider = SectionDivider.Gap,
     val serverInfo: ServerInfo = ServerInfo.Description,
+    val grid: ServerGrid = ServerGrid.Auto,
+    val homeBg: HomeBg = HomeBg.Grain,
     val exitFlags: Boolean = false,
     val pingParallel: Int = 16,
     val pingTimeout: Int = 5,
@@ -210,6 +247,7 @@ data class Settings(
     val background: Boolean = false,
     val notifyDetails: Boolean = false,
     val liveUpdate: Boolean = true,
+    val liveChip: LiveChip = LiveChip.Timer,
     val refreshNotices: Boolean = false,
     val orbStyle: String = "wave",
     val mtu: Int = 0,
@@ -277,10 +315,11 @@ data class Settings(
         .put("pingOnStart", pingOnStart)
         .put("sort", sort.key)
         .put("view", view.key)
-        .put("grid", grid.key)
         .put("sectionRadius", sectionRadius)
         .put("sectionDivider", sectionDivider.key)
         .put("serverInfo", serverInfo.key)
+        .put("grid", grid.key)
+        .put("homeBg", homeBg.key)
         .put("exitFlags", exitFlags)
         .put("pingParallel", pingParallel)
         .put("pingTimeout", pingTimeout)
@@ -323,6 +362,7 @@ data class Settings(
         .put("background", background)
         .put("notifyDetails", notifyDetails)
         .put("liveUpdate", liveUpdate)
+        .put("liveChip", liveChip.key)
         .put("refreshNotices", refreshNotices)
         .put("mtu", mtu)
         .put("vpnAppsOnly", vpnAppsOnly)
@@ -389,7 +429,7 @@ data class Settings(
     )
 
     fun serviceDiffers(other: Settings): Boolean = autoSelect != other.autoSelect || autoInterval != other.autoInterval || reserveOnlyOnWhitelists != other.reserveOnlyOnWhitelists || autoWhitelist != other.autoWhitelist ||
-        healthCheck != other.healthCheck || healthSec != other.healthSec || notifyDetails != other.notifyDetails || liveUpdate != other.liveUpdate ||
+        healthCheck != other.healthCheck || healthSec != other.healthSec || notifyDetails != other.notifyDetails || liveUpdate != other.liveUpdate || liveChip != other.liveChip ||
         background != other.background || autoUpdate != other.autoUpdate || wifiPause != other.wifiPause || lockOff != other.lockOff
 
     fun vpnOnlyApps(): List<String> = if (vpnAppsOnly) {
@@ -450,11 +490,11 @@ data class Settings(
                 pingOnStart = o.optBoolean("pingOnStart", false),
                 sort = ServerSort.of(o.optString("sort")) ?: ServerSort.Default,
                 view = ServerView.of(o.optString("view")) ?: ServerView.Groups,
-                grid = ServerGrid.of(o.optString("grid")) ?: ServerGrid.Two,
                 sectionRadius = o.optInt("sectionRadius", 16).coerceIn(0, 32),
                 sectionDivider = SectionDivider.of(o.optString("sectionDivider")) ?: SectionDivider.Gap,
-                serverInfo = ServerInfo.of(o.optString("serverInfo"))
-                    ?: if (o.optBoolean("descriptions", true)) ServerInfo.Description else ServerInfo.None,
+                serverInfo = ServerInfo.of(o.optString("serverInfo")) ?: ServerInfo.Description,
+                grid = ServerGrid.of(o.optString("grid")) ?: ServerGrid.Auto,
+                homeBg = HomeBg.of(o.optString("homeBg")) ?: HomeBg.Grain,
                 exitFlags = o.optBoolean("exitFlags", false),
                 pingParallel = o.optInt("pingParallel", 16).let { if (it == 0) 32 else it },
                 pingTimeout = o.optInt("pingTimeout", 5),
@@ -497,6 +537,7 @@ data class Settings(
                 background = o.optBoolean("background", false),
                 notifyDetails = o.optBoolean("notifyDetails", false),
                 liveUpdate = o.optBoolean("liveUpdate", true),
+                liveChip = LiveChip.of(o.optString("liveChip")) ?: LiveChip.Timer,
                 refreshNotices = o.optBoolean("refreshNotices", false),
                 mtu = o.optInt("mtu", 0),
                 vpnAppsOnly = o.optBoolean("vpnAppsOnly", false),

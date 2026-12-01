@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -311,7 +309,7 @@ fun BoxScope.SlideMenuHost(state: SlideMenuState) {
             .width(with(density) { m.anchor.width.toDp() }.coerceAtLeast(260.dp))
     ) {
         Column(
-            Modifier.clip(RoundedCornerShape(Segments.Outer + 6.dp)).background(c.surfaceContainerHigh).padding(6.dp),
+            Modifier.clip(RoundedCornerShape(Segments.Outer + 6.dp)).background(c.card).padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             val order = if (above) m.items.indices.reversed() else m.items.indices
@@ -340,7 +338,7 @@ private fun SlideRow(state: SlideMenuState, i: Int, item: SlideItem, shape: andr
         if (hot) {
             c.secondaryContainer
         } else if (item.selected) {
-            c.surfaceContainerHighest
+            c.inner
         } else {
             c.surfaceContainer
         },
@@ -400,7 +398,7 @@ private fun SlideRow(state: SlideMenuState, i: Int, item: SlideItem, shape: andr
         }
         if (item.selected) {
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(20.dp))
+            Icon(Glyph.Check, null, tint = c.primary, modifier = Modifier.size(20.dp))
         }
         item.checked?.let {
             Spacer(Modifier.width(12.dp))

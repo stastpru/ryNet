@@ -3,6 +3,7 @@ package dev.yzewe.rynet.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.Selection
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.tr
@@ -45,7 +45,6 @@ fun AllServersContent(
     autoActive: Boolean,
     autoPick: AllEntry?,
     sort: ServerSort,
-    grid: ServerGrid,
     info: ServerInfo,
     query: String,
     onAuto: () -> Unit,
@@ -67,7 +66,6 @@ fun AllServersContent(
     }
     val top = if (q.isEmpty()) shown.filter { it.key in pinned } else emptyList()
     val rest = shown.filter { it !in top }
-    val cols = columns ?: grid.columns
     val nav = if (navInset) navBottom() else 0.dp
     val placement = Springs.spatial<IntOffset>()
     val since = rememberEnterStart()
@@ -79,44 +77,47 @@ fun AllServersContent(
         color = c.primary,
         modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp)
     )
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(cols),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = nav + 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        if (autoFeature && q.isEmpty()) {
-            item(key = "auto", span = { GridItemSpan(maxLineSpan) }) {
-                AutoTile(autoActive, autoPick?.takeIf { autoActive }, onAuto)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val cols = adaptiveColumns(maxWidth.value.toInt(), columns)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(cols),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = nav + 96.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (autoFeature && q.isEmpty()) {
+                item(key = "auto", span = { GridItemSpan(maxLineSpan) }) {
+                    AutoTile(autoActive, autoPick?.takeIf { autoActive }, onAuto)
+                }
             }
-        }
-        if (top.isNotEmpty()) {
-            item(key = "pin-h", span = { GridItemSpan(maxLineSpan) }) { header(tr("Закреплённые · ${top.size}", "Pinned · ${top.size}")) }
-            itemsIndexed(top, key = { _, e -> "pin:" + e.key }) { j, e ->
-                ServerTile(e.p, e.ping, e.error, e.selection == selected, cols == 1, info, Modifier.animateItem(placementSpec = placement).enter(j / cols, since), waiting = e.waiting, onLongClick = { onLongClick(e) }) { onSelect(e) }
+            if (top.isNotEmpty()) {
+                item(key = "pin-h", span = { GridItemSpan(maxLineSpan) }) { header(tr("Закреплённые · ${top.size}", "Pinned · ${top.size}")) }
+                itemsIndexed(top, key = { _, e -> "pin:" + e.key }) { j, e ->
+                    ServerTile(e.p, e.ping, e.error, e.selection == selected, cols == 1, info, Modifier.animateItem(placementSpec = placement).enter(j / cols, since), waiting = e.waiting, onLongClick = { onLongClick(e) }) { onSelect(e) }
+                }
             }
-        }
-        if (top.isNotEmpty() && rest.isNotEmpty() && q.isEmpty()) {
-            item(key = "all-h", span = { GridItemSpan(maxLineSpan) }) { header(tr("Все серверы · ${rest.size}", "All servers · ${rest.size}")) }
-        }
-        val from = (top.size + cols - 1) / cols
-        itemsIndexed(rest, key = { _, e -> e.key }) { j, e ->
-            ServerTile(
-                e.p, e.ping, e.error, e.selection == selected, cols == 1, info,
-                Modifier.animateItem(placementSpec = placement).then(if (q.isEmpty()) Modifier.enter(from + j / cols, since) else Modifier),
-                waiting = e.waiting, onLongClick = { onLongClick(e) }
-            ) { onSelect(e) }
-        }
-        if (q.isNotEmpty() && shown.isEmpty()) {
-            item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    tr("Ничего не найдено", "Nothing found"),
-                    color = c.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
-                )
+            if (top.isNotEmpty() && rest.isNotEmpty() && q.isEmpty()) {
+                item(key = "all-h", span = { GridItemSpan(maxLineSpan) }) { header(tr("Все серверы · ${rest.size}", "All servers · ${rest.size}")) }
+            }
+            val from = (top.size + cols - 1) / cols
+            itemsIndexed(rest, key = { _, e -> e.key }) { j, e ->
+                ServerTile(
+                    e.p, e.ping, e.error, e.selection == selected, cols == 1, info,
+                    Modifier.animateItem(placementSpec = placement).then(if (q.isEmpty()) Modifier.enter(from + j / cols, since) else Modifier),
+                    waiting = e.waiting, onLongClick = { onLongClick(e) }
+                ) { onSelect(e) }
+            }
+            if (q.isNotEmpty() && shown.isEmpty()) {
+                item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        tr("Ничего не найдено", "Nothing found"),
+                        color = c.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
+                    )
+                }
             }
         }
     }
@@ -127,7 +128,7 @@ private fun AutoTile(active: Boolean, pick: AllEntry?, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = androidx.compose.ui.platform.LocalView.current
     val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val bg by androidx.compose.animation.animateColorAsState(if (active) c.secondaryContainer else c.surfaceContainerHigh, Springs.effects(), label = "autoTile")
+    val bg by androidx.compose.animation.animateColorAsState(if (active) c.secondaryContainer else c.card, Springs.effects(), label = "autoTile")
     val fg = if (active) c.onSecondaryContainer else c.onSurface
     androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).pressSquish(src, 0.97f)

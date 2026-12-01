@@ -115,11 +115,11 @@ private fun TrafficBlock(settings: Settings, onChange: (Settings) -> Unit) {
         save(latest.copy(proxyPort = port.toInt()))
     }
     ChoiceBlock(
-        tr("Трафик", "Traffic"),
+        tr("Режим работы", "Connection mode"),
         listOf(false, true),
         settings.proxyMode,
-        { if (it) tr("Прокси", "Proxy") else tr("Весь трафик", "All traffic") },
-        { if (it) tr("SOCKS5 и HTTP на 127.0.0.1:${settings.proxyPort}", "SOCKS5 and HTTP on 127.0.0.1:${settings.proxyPort}") else tr("Через VPN идут все приложения", "All apps go through the VPN") },
+        { if (it) tr("Локальный прокси", "Local proxy") else tr("VPN (вся система)", "VPN (all apps)") },
+        { if (it) tr("Только SOCKS5 и HTTP на 127.0.0.1:${settings.proxyPort}", "Only SOCKS5 and HTTP on 127.0.0.1:${settings.proxyPort}") else tr("Через VPN идут все приложения", "All apps go through the VPN") },
         extra = { proxy ->
             Reveal(proxy) {
                 RangeField(port, tr("Порт", "Port"), okPort, Modifier.padding(top = 12.dp).fillMaxWidth()) { v -> port = v.filter(Char::isDigit).take(5) }
@@ -150,11 +150,11 @@ private fun FragmentBlock(settings: Settings, onChange: (Settings) -> Unit) {
         Fragment.entries + listOf(null),
         selected,
         { it?.title ?: tr("Своё", "Custom") },
-        { it?.let { f -> tr("${f.summary} · ${f.length} байт, ${f.interval} мс", "${f.summary} · ${f.length} bytes, ${f.interval} ms") } ?: tr("Длина кусков и пауза между ними — «от-до»", "Chunk size and pause between chunks, as min-max") },
+        { it?.let { f -> tr("${f.summary} · ${f.length} байт, ${f.interval} мс", "${f.summary} · ${f.length} bytes, ${f.interval} ms") } ?: tr("Размер фрагментов и пауза — «от-до»", "Fragment size and pause, as min-max") },
         extra = { f ->
             Reveal(f == null) {
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RangeField(length, tr("Куски, байт", "Chunks, bytes"), okLength, Modifier.weight(1f)) { length = it }
+                    RangeField(length, tr("Размер, байт", "Size, bytes"), okLength, Modifier.weight(1f)) { length = it }
                     RangeField(interval, tr("Пауза, мс", "Pause, ms"), okInterval, Modifier.weight(1f)) { interval = it }
                 }
             }
@@ -180,13 +180,13 @@ private fun RangeField(value: String, label: String, valid: Boolean, modifier: M
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
         shape = RoundedCornerShape(Segments.Outer),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        colors = fieldColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = fieldColors(MaterialTheme.colorScheme.card),
         modifier = modifier.remoteField(RoundedCornerShape(Segments.Outer))
     )
 }
 
 @Composable
-private fun fieldColors(container: Color = MaterialTheme.colorScheme.surfaceContainerHighest) = TextFieldDefaults.colors(
+private fun fieldColors(container: Color = MaterialTheme.colorScheme.inner) = TextFieldDefaults.colors(
     focusedIndicatorColor = Color.Transparent,
     unfocusedIndicatorColor = Color.Transparent,
     errorIndicatorColor = Color.Transparent,
@@ -222,7 +222,7 @@ private fun DnsCard(value: String, onChange: (String) -> Unit) {
     Column {
         DropdownRow(
             Glyph.Globe,
-            "DNS",
+            tr("DNS для сайтов", "Site DNS"),
             listOf(DNS_SUB) + DNS_PRESETS.map { it.first } + DNS_CUSTOM,
             selected,
             {
@@ -274,7 +274,7 @@ private fun ServerDnsCard(mode: ServerDns, custom: String, onChange: (ServerDns,
     Column {
         DropdownRow(
             Glyph.Link,
-            tr("DNS серверов", "Server DNS"),
+            tr("DNS для серверов", "Server DNS"),
             ServerDns.entries,
             mode,
             { it.title }

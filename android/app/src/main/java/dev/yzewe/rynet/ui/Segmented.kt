@@ -58,7 +58,8 @@ fun <T> Choice(
     label: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    raised: Boolean = false
 ) {
     if (options.isEmpty()) return
     val c = MaterialTheme.colorScheme
@@ -71,7 +72,7 @@ fun <T> Choice(
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge
-    val pad = with(density) { 20.dp.toPx() }
+    val pad = with(density) { 14.dp.toPx() }
     val weights = options.map { measurer.measure(label(it), labelStyle, maxLines = 1).size.width + pad }
     val total = weights.sum()
     val latestOptions by rememberUpdatedState(options)
@@ -143,7 +144,7 @@ fun <T> Choice(
                     label = "chipWeight"
                 )
                 val bg by animateColorAsState(
-                    if (isActive) c.primary else c.surfaceContainerHighest,
+                    if (isActive) c.primary else if (raised) c.inner else c.card,
                     tween(220, easing = FastOutSlowInEasing),
                     label = "chipBg"
                 )
@@ -175,7 +176,7 @@ fun <T> Choice(
                             }
                         }
                         .focusable(enabled, interactionSource = src)
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
+                        .padding(horizontal = 6.dp, vertical = 12.dp)
                         .semantics {
                             role = Role.RadioButton
                             this.selected = o == selected
@@ -206,7 +207,7 @@ fun <T> Choice(
 fun SmallChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
-    val bg by animateColorAsState(if (selected) c.primary else c.surfaceContainerHigh, label = "smallChipBg")
+    val bg by animateColorAsState(if (selected) c.primary else c.card, label = "smallChipBg")
     val fg by animateColorAsState(if (selected) c.onPrimary else c.onSurfaceVariant, label = "smallChipFg")
     Row(
         modifier

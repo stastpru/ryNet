@@ -175,6 +175,8 @@ object Subs {
         runCatching { JSONObject(it).let { o -> Selection(o.getString("sub"), o.getString("profile")) } }.getOrNull()
     }
 
+    fun active(ctx: Context): Selection? = if (Settings.load(ctx).autoSelect) AutoSelect.load(ctx)?.chosen ?: selection(ctx) else selection(ctx)
+
     private fun lastAll(ctx: Context): JSONObject = Store.read(ctx, LAST)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
 
     fun last(ctx: Context, sub: String): String? = lastAll(ctx).optString(sub).takeIf { it.isNotEmpty() }

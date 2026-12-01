@@ -325,7 +325,7 @@ private const val EPS = 1e-3f
 private fun containerOf(s: Status, c: ColorScheme) = when (s) {
     Status.On -> c.primaryContainer
     Status.Error -> c.errorContainer
-    Status.Off, Status.Connecting -> c.surfaceContainerHigh
+    Status.Off, Status.Connecting -> c.card
 }
 
 private fun smooth(v: Float): Float {

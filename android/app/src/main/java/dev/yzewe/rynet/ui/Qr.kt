@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -160,7 +158,7 @@ fun QrSheet(title: String, text: String, onDismiss: () -> Unit) {
                     { clipboard.setText(AnnotatedString(text)) },
                     Modifier.weight(1f),
                     accent = false,
-                    container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    container = MaterialTheme.colorScheme.inner,
                     padding = 12.dp,
                     leading = { Icon(Glyph.Copy, null, modifier = Modifier.size(20.dp)) }
                 )
@@ -172,7 +170,7 @@ fun QrSheet(title: String, text: String, onDismiss: () -> Unit) {
                     },
                     Modifier.weight(1f),
                     padding = 12.dp,
-                    leading = { Icon(Icons.Rounded.Share, null, modifier = Modifier.size(20.dp)) }
+                    leading = { Icon(Glyph.Share, null, modifier = Modifier.size(20.dp)) }
                 )
             }
         }

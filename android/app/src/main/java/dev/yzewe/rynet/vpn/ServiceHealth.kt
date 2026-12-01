@@ -105,6 +105,7 @@ internal fun RynetService.checkHealth() {
         val r = probe(l, settings)
         if (r is Number && r.toInt() >= 0) {
             lastPing = r.toInt().takeIf { it > 0 } ?: (SystemClock.elapsedRealtime() - t0).toInt()
+            lastPing?.let { publishPing(it) }
             why = null
             break
         }
@@ -273,4 +274,9 @@ internal fun RynetService.switchAway(l: Live, why: String, gen: Int, verified: B
         connect(Selection(l.sub, best), retry)
     }
     return true
+}
+
+internal fun RynetService.publishPing(ms: Int) {
+    val s = VpnState.load(this)
+    if (s.status == Status.On && s.ping != ms) VpnState.publish(this, s.copy(ping = ms))
 }

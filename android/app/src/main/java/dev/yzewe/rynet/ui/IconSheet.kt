@@ -96,7 +96,7 @@ fun IconSheet(onDismiss: () -> Unit) {
             AppIcon.entries.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { icon ->
-                        val bg by animateColorAsState(if (icon == picked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, label = "tile")
+                        val bg by animateColorAsState(if (icon == picked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.card, label = "tile")
                         Column(
                             Modifier.weight(1f)
                                 .clip(MaterialTheme.shapes.largeIncreased)

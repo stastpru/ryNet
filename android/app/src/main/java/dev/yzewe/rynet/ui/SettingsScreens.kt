@@ -2,6 +2,16 @@
 
 package dev.yzewe.rynet.ui
 
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.composed
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -53,17 +63,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -159,11 +158,13 @@ import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
 import dev.yzewe.rynet.data.RoutingMode
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
+import dev.yzewe.rynet.data.LiveChip
 import dev.yzewe.rynet.data.Settings
+import dev.yzewe.rynet.data.Group
+import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.SubClient
 import dev.yzewe.rynet.plural
 import dev.yzewe.rynet.tr
@@ -188,9 +189,9 @@ enum class SettingsPage(val icon: ImageVector, val shape: RoundedPolygon) {
         get() = when (this) {
             Network -> tr("Сеть", "Network")
             Servers -> tr("Серверы", "Servers")
-            Ping -> tr("Пинг", "Ping")
+            Ping -> tr("Пинг и проверка", "Ping and checks")
             Auto -> tr("Автовыбор", "Auto select")
-            Subscription -> tr("Подписка", "Subscription")
+            Subscription -> tr("Подписки", "Subscriptions")
             App -> tr("Приложение", "App")
         }
 
@@ -198,9 +199,9 @@ enum class SettingsPage(val icon: ImageVector, val shape: RoundedPolygon) {
         get() = when (this) {
             Network -> tr("Маршрутизация, DNS, обход блокировок", "Routing, DNS, anti-censorship")
             Servers -> tr("Вид списка и сортировка", "List view and sorting")
-            Ping -> tr("Способ проверки, слежение за сервером", "Test method, server monitoring")
+            Ping -> tr("Способ замера, контроль связи", "Measure method, connection monitor")
             Auto -> tr("Лучший сервер, белые списки", "Best server, whitelists")
-            Subscription -> tr("Обновление, маскировка", "Updates, disguise")
+            Subscription -> tr("Автообновление, клиент, HWID", "Auto-update, client, HWID")
             App -> tr("Оформление, работа в фоне, резервная копия", "Look, background, backup")
         }
 }
@@ -217,12 +218,12 @@ fun SettingsScreen(
 ) {
     PageScaffold(tr("Настройки", "Settings"), onBack, bottom = 32.dp) {
         item {
-            Column(Modifier.enter(0)) {
+            Column {
                 Group(SettingsPage.entries.map { page -> Item(page.icon, page.shape, page.title, page.summary) { onPage(page) } }, circles = true)
             }
         }
         item {
-            Column(Modifier.enter(1)) { Footer(version, onDiag) }
+            Column { Footer(version, onDiag) }
         }
     }
 }
@@ -238,13 +239,13 @@ fun SettingsTab(version: String, onPage: (SettingsPage) -> Unit, onDiag: () -> U
                     maxLines = 1,
                     modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 20.dp)
                 )
-                Column(Modifier.enter(0)) {
+                Column {
                     Group(SettingsPage.entries.map { page -> Item(page.icon, page.shape, page.title, page.summary) { onPage(page) } }, circles = true)
                 }
             }
             Spacer(Modifier.height(40.dp))
             Spacer(Modifier.weight(1f))
-            Box(Modifier.enter(1)) { FooterBand(version, onDiag, bottom) }
+            Box { FooterBand(version, onDiag, bottom) }
         }
     }
 }
@@ -298,41 +299,6 @@ private fun FooterBand(version: String, onDiag: () -> Unit, bottom: Dp) {
     }
 }
 
-@Composable
-internal fun StylePicker(current: OrbStyle, onPick: (OrbStyle) -> Unit, onDismiss: () -> Unit) {
-    var close by remember { mutableLongStateOf(0L) }
-    AppSheet(title = tr("Анимация", "Animation"), onDismiss = onDismiss, dismissRequestId = close) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(OrbStyle.entries, key = { it.key }) { st ->
-                val src = remember { MutableInteractionSource() }
-                val selected = st == current
-                val bgc by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, label = "style")
-                Column(
-                    Modifier
-                        .pressSquish(src, 0.95f)
-                        .clip(MaterialTheme.shapes.largeIncreased)
-                        .background(bgc)
-                        .clickable(src, PressGlow) {
-                            onPick(st)
-                            close++
-                        }
-                        .padding(vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    LoadingLogo(MaterialShapes.Cookie6Sided, Modifier.size(96.dp), style = st)
-                    Spacer(Modifier.height(8.dp))
-                    Text(st.title, color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsPageScreen(
@@ -355,7 +321,7 @@ fun SettingsPageScreen(
     }
     PageScaffold(page.title, onBack = onBack) {
         item {
-            Column(Modifier.enter(0)) {
+            Column {
                 when (page) {
                     SettingsPage.Servers -> ServersGroup(settings, onChange)
 
@@ -376,17 +342,17 @@ fun SettingsPageScreen(
                         Group(
                             listOf(
                                 Item(
-                                    Icons.Rounded.Refresh,
+                                    Glyph.Refresh,
                                     MaterialShapes.Cookie9Sided,
                                     tr("Автообновление", "Auto-update"),
-                                    tr("Подписка обновляется сама в фоне", "The subscription refreshes itself in the background"),
+                                    tr("Обновлять подписки в фоне", "Refresh subscriptions in the background"),
                                     settings.autoUpdate
                                 ) { onChange(settings.copy(autoUpdate = !settings.autoUpdate)) },
                                 Item(
-                                    Icons.Rounded.Notifications,
+                                    Glyph.Bell,
                                     MaterialShapes.Cookie6Sided,
-                                    tr("Сообщения об обновлении", "Update notices"),
-                                    tr("Сколько серверов пришло после обновления", "How many servers came after an update"),
+                                    tr("Уведомления об обновлении", "Update notifications"),
+                                    tr("Показывать число серверов после обновления", "Show server count after an update"),
                                     settings.refreshNotices
                                 ) { onChange(settings.copy(refreshNotices = !settings.refreshNotices)) }
                             )
@@ -395,10 +361,10 @@ fun SettingsPageScreen(
                         Group(
                             items = listOf(
                                 Item(
-                                    Icons.AutoMirrored.Rounded.Send,
+                                    Glyph.Send,
                                     MaterialShapes.Cookie7Sided,
                                     tr("Отправлять HWID", "Send HWID"),
-                                    tr("Провайдер подписки увидит устройство и учтёт в лимите", "The subscription provider sees the device and counts it in the limit"),
+                                    tr("Передавать ID устройства для учёта лимита подключений", "Send device ID to track connection limits"),
                                     settings.sendHwid
                                 ) { onChange(settings.copy(sendHwid = !settings.sendHwid)) },
                                 Item(
@@ -414,7 +380,7 @@ fun SettingsPageScreen(
                     SettingsPage.App -> {
                         Group(
                             listOf(
-                                Item(Glyph.Palette, MaterialShapes.Flower, tr("Оформление", "Appearance"), tr("Тема, цвета, иконка и анимация", "Theme, colors, icon and animation")) {
+                                Item(Glyph.Palette, MaterialShapes.Flower, tr("Оформление", "Appearance"), tr("Тема, цвета и иконка", "Theme, colors and icon")) {
                                     ctx.startActivity(SettingsActivity.appearance(ctx))
                                 }
                             )
@@ -424,10 +390,10 @@ fun SettingsPageScreen(
                             top = {
                                 DropdownChecks(
                                     Glyph.TimerOff,
-                                    tr("Отключать VPN", "Turn off the VPN"),
+                                    tr("Автопауза и отключение", "Auto-pause and disconnect"),
                                     listOf(VPN_OFF_WIFI, VPN_OFF_LOCK),
                                     setOfNotNull(VPN_OFF_WIFI.takeIf { settings.wifiPause }, VPN_OFF_LOCK.takeIf { settings.lockOff }),
-                                    { if (it == VPN_OFF_WIFI) "Wi-Fi" else tr("Экран заблокирован 30 минут", "Screen locked for 30 minutes") },
+                                    { if (it == VPN_OFF_WIFI) tr("Пауза в Wi-Fi", "Pause on Wi-Fi") else tr("Через 30 мин без экрана", "30 min after screen off") },
                                     none = tr("Никогда", "Never")
                                 ) { o, on -> onChange(if (o == VPN_OFF_WIFI) settings.copy(wifiPause = on) else settings.copy(lockOff = on)) }
                             },
@@ -435,19 +401,38 @@ fun SettingsPageScreen(
                                 Item(
                                     Glyph.Power,
                                     MaterialShapes.Gem,
-                                    tr("Запуск при включении телефона", "Start on boot"),
-                                    tr("Подключаться сразу после перезагрузки", "Connect right after a reboot"),
+                                    tr("Автоподключение при запуске", "Auto-connect on launch"),
+                                    tr("Включать VPN сразу после перезагрузки телефона", "Connect VPN right after phone reboot"),
                                     settings.autostart
                                 ) { onChange(settings.copy(autostart = !settings.autostart)) },
                                 Item(
-                                    Glyph.Battery,
+                                    Glyph.Awake,
                                     MaterialShapes.Cookie6Sided,
-                                    tr("Улучшенная работа в\u00A0фоне", "Improved background mode"),
-                                    tr("Не засыпает с выключенным экраном, ест больше батареи", "Stays awake with the screen off, uses more battery"),
+                                    tr("Не засыпать в\u00A0фоне", "Stay awake in background"),
+                                    tr("Связь при выключенном экране, выше расход батареи", "Keeps connection off-screen, higher battery drain"),
                                     settings.background
                                 ) { onChange(settings.copy(background = !settings.background)) },
                                 Item(
-                                    Icons.Rounded.Notifications,
+                                    Glyph.Remote,
+                                    MaterialShapes.Burst,
+                                    tr("Внешнее управление", "External control"),
+                                    tr("Tasker и MacroDroid смогут включать и выключать VPN", "Tasker and MacroDroid can turn the VPN on and off"),
+                                    settings.remoteControl
+                                ) { onChange(settings.copy(remoteControl = !settings.remoteControl)) },
+                                Item(
+                                    Glyph.Upload,
+                                    MaterialShapes.Gem,
+                                    tr("Отправка логов", "Send logs"),
+                                    tr("Подробные отчёты помогут быстрее исправлять ошибки", "Detailed reports help fix bugs faster"),
+                                    settings.sendLogs
+                                ) { if (settings.sendLogs) onChange(settings.sendingLogs(false)) else sendDialog = true }
+                            )
+                        )
+                        Header(tr("Уведомление", "Notification"))
+                        Group(
+                            items = listOfNotNull(
+                                Item(
+                                    Glyph.Bell,
                                     MaterialShapes.Cookie7Sided,
                                     tr("Подробное уведомление", "Detailed notification"),
                                     tr("Скорость и трафик прямо в уведомлении", "Speed and traffic right in the notification"),
@@ -457,7 +442,7 @@ fun SettingsPageScreen(
                                     Glyph.Timer,
                                     MaterialShapes.Cookie9Sided,
                                     tr("Live Update", "Live Update"),
-                                    tr("Уведомление с таймером подключения в строке состояния", "A notification with the connection timer in the status bar"),
+                                    tr("Показатель подключения в строке состояния", "Connection info in the status bar"),
                                     settings.liveUpdate
                                 ) { onChange(settings.copy(liveUpdate = !settings.liveUpdate)) }.takeIf { android.os.Build.VERSION.SDK_INT >= Settings.LIVE_UPDATE_SDK },
                                 Item(
@@ -472,22 +457,16 @@ fun SettingsPageScreen(
                                             Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
                                         )
                                     }
-                                }.takeIf { android.os.Build.VERSION.SDK_INT >= Settings.LIVE_UPDATE_SDK && settings.liveUpdate && !promotionAllowed },
-                                Item(
-                                    Glyph.Link,
-                                    MaterialShapes.Burst,
-                                    tr("Внешнее управление", "External control"),
-                                    tr("Tasker и MacroDroid смогут включать и выключать VPN", "Tasker and MacroDroid can turn the VPN on and off"),
-                                    settings.remoteControl
-                                ) { onChange(settings.copy(remoteControl = !settings.remoteControl)) },
-                                Item(
-                                    Glyph.Upload,
-                                    MaterialShapes.Gem,
-                                    tr("Отправлять логи разработчику", "Send logs to the developer"),
-                                    tr("Отчёты о сбоях помогут быстрее их исправить", "Crash reports help get them fixed sooner"),
-                                    settings.sendLogs
-                                ) { if (settings.sendLogs) onChange(settings.sendingLogs(false)) else sendDialog = true }
-                            )
+                                }.takeIf { android.os.Build.VERSION.SDK_INT >= Settings.LIVE_UPDATE_SDK && settings.liveUpdate && !promotionAllowed }
+                            ),
+                            after = {
+                                if (android.os.Build.VERSION.SDK_INT >= Settings.LIVE_UPDATE_SDK) {
+                                    Reveal(settings.liveUpdate) {
+                                        SegmentDivider()
+                                        LiveChipPreview(settings.liveChip) { onChange(settings.copy(liveChip = it)) }
+                                    }
+                                }
+                            }
                         )
                         BackupSection(onImported = onChange)
                         UpdateSection()
@@ -522,10 +501,14 @@ internal fun RoutingGroup(settings: Settings, onChange: (Settings) -> Unit, onOp
     Group(
         listOf(
             Item(
-                Icons.Rounded.Edit,
+                Glyph.Edit,
                 MaterialShapes.Pill,
                 tr("Правила", "Rules"),
-                if (count == 0) tr("Какие сайты и приложения идут мимо VPN", "Which sites and apps skip the VPN") else plural(count, "правило", "правила", "правил", "rule")
+                when {
+                    count > 0 -> plural(count, "правило", "правила", "правил", "rule")
+                    settings.routing == RoutingMode.Direct -> tr("Какие сайты и приложения идут через VPN", "Which sites and apps use the VPN")
+                    else -> tr("Свои правила для сайтов и приложений", "Custom rules for sites and apps")
+                }
             ) { onOpen(Screen.Rules) }
         )
     )
@@ -533,30 +516,24 @@ internal fun RoutingGroup(settings: Settings, onChange: (Settings) -> Unit, onOp
 
 @Composable
 private fun ServersGroup(settings: Settings, onChange: (Settings) -> Unit) {
-    ChoiceBlock(tr("Отображение", "View"), ServerView.entries, settings.view, { it.title }) { onChange(settings.copy(view = it)) }
+    ServersPreview(settings)
+    ChoiceBlock(tr("Вид списка", "List view"), ServerView.entries, settings.view, { it.title }) { onChange(settings.copy(view = it)) }
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val shown = settings.grid.takeIf { it.fixed(width) != null } ?: dev.yzewe.rynet.data.ServerGrid.entries.first { it.columns == adaptiveColumns(width) }
+    ChoiceBlock(tr("Колонки", "Columns"), dev.yzewe.rynet.data.ServerGrid.entries.filter { it.columns != null && (it.columns < 3 || width >= 560) }, shown, { it.title }) { onChange(settings.copy(grid = it)) }
     Group(
         items = listOf(
             Item(
                 Glyph.Flag,
                 MaterialShapes.Pill,
-                tr("Страна по IP выхода", "Country by exit IP"),
-                tr("По стороннему сервису, бывает точнее названия", "From a third-party service, often more accurate than the name"),
+                tr("Флаг по IP выхода", "Flag by exit IP"),
+                tr("Определяется через внешний сервис, точнее названия", "Detected via an external service, more accurate than the name"),
                 settings.exitFlags
             ) { onChange(settings.copy(exitFlags = !settings.exitFlags)) }
-        ),
-        top = {
-            IconToggleRow(
-                Glyph.Grid,
-                tr("Сетка", "Grid"),
-                listOf(ServerGrid.One, ServerGrid.Two),
-                settings.grid,
-                { if (it == ServerGrid.Two) tr("Две плитки в ряд", "Two tiles per row") else tr("Одна плитка в ряд", "One tile per row") },
-                { if (it == ServerGrid.Two) Glyph.TilesTwo else Glyph.TilesOne }
-            ) { onChange(settings.copy(grid = it)) }
-        }
+        )
     )
     ChoiceBlock(tr("Сортировка", "Sorting"), ServerSort.entries, settings.sort, { it.title }) { onChange(settings.copy(sort = it)) }
-    ChoiceBlock(tr("Подпись", "Caption"), ServerInfo.entries, settings.serverInfo, { it.title }) { onChange(settings.copy(serverInfo = it)) }
+    ChoiceBlock(tr("Подпись в карточке", "Card caption"), ServerInfo.entries, settings.serverInfo, { it.title }) { onChange(settings.copy(serverInfo = it)) }
 }
 
 @Composable
@@ -585,8 +562,8 @@ private fun SubClientBlock(client: SubClient, headers: String, onChange: (SubCli
                     colors = TextFieldDefaults.colors(
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        focusedContainerColor = MaterialTheme.colorScheme.card,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.card
                     ),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp).remoteField(RoundedCornerShape(Segments.Outer))
                 )
@@ -637,4 +614,157 @@ private fun Footer(version: String, onDiag: () -> Unit) {
             color = c.onSurfaceVariant
         )
     }
+}
+
+private val PreviewServers by lazy {
+    listOf(
+        Profile("fi", "Финляндия", "\uD83C\uDDEB\uD83C\uDDEE", Group.Main, "REALITY", true, emptyList(), description = tr("Хельсинки", "Helsinki")),
+        Profile("nl", "Нидерланды", "\uD83C\uDDF3\uD83C\uDDF1", Group.Main, "XHTTP", true, emptyList(), description = tr("Амстердам", "Amsterdam")),
+        Profile("de", "Германия", "\uD83C\uDDE9\uD83C\uDDEA", Group.Main, "gRPC", true, emptyList(), description = tr("Франкфурт", "Frankfurt")),
+        Profile("se", "Швеция", "\uD83C\uDDF8\uD83C\uDDEA", Group.Main, "Hysteria 2", true, emptyList(), description = tr("Стокгольм", "Stockholm"))
+    )
+}
+
+private val PreviewPings = mapOf("fi" to 91, "nl" to 48, "de" to 120, "se" to 63)
+
+@Composable
+private fun ServersPreview(settings: Settings) {
+    val c = MaterialTheme.colorScheme
+    fun order(list: List<Profile>) = when (settings.sort) {
+        ServerSort.Ping -> list.sortedBy { PreviewPings[it.remarks] }
+        ServerSort.Name -> list.sortedBy { it.name }
+        else -> list
+    }
+    val groups = listOf(order(PreviewServers.take(2)), order(PreviewServers.drop(2)))
+    val single = order(PreviewServers)
+    val grouped = settings.view == ServerView.Groups
+    val titles = listOf(tr("Основные", "Main"), tr("Резерв", "Reserve"))
+    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 16.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(c.surfaceContainerLow)
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+            .padding(12.dp)
+    ) {
+        val cols = adaptiveColumns((maxWidth + 24.dp).value.toInt(), settings.grid.fixed(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp))
+        androidx.compose.ui.layout.Layout(
+            content = {
+                titles.forEachIndexed { i, t ->
+                    val shown by androidx.compose.animation.core.animateFloatAsState(if (grouped) 1f else 0f, fade, label = "previewHeader")
+                    Text(
+                        "$t · ${groups[i].size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.primary,
+                        modifier = Modifier.layoutId("h$i").graphicsLayer { alpha = shown }.padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
+                    )
+                }
+                for (p in PreviewServers) {
+                    androidx.compose.runtime.key(p.remarks) {
+                        Box(Modifier.layoutId(p.remarks).glide()) {
+                            androidx.compose.animation.Crossfade(settings.serverInfo, animationSpec = fade, label = "previewInfo") { info ->
+                                ServerTile(p, PreviewPings[p.remarks], null, p.remarks == "nl", cols == 1, info, Modifier.focusProperties { canFocus = false }) {}
+                            }
+                        }
+                    }
+                }
+            }
+        ) { measurables, cons ->
+            val gap = 8.dp.roundToPx()
+            val colW = (cons.maxWidth - gap * (cols - 1)) / cols
+            val heads = measurables.filter { (it.layoutId as String).startsWith("h") }.map { it.measure(androidx.compose.ui.unit.Constraints(maxWidth = cons.maxWidth)) }
+            val tiles = measurables.filter { !(it.layoutId as String).startsWith("h") }.associate { it.layoutId as String to it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(colW)) }
+            val tileH = tiles.values.maxOf { it.height }
+            val headY = IntArray(heads.size)
+            val at = HashMap<String, IntOffset>()
+            var y = 0
+            groups.forEachIndexed { g, list ->
+                headY[g] = y
+                y += heads[g].height
+                list.chunked(cols).forEach { row ->
+                    row.forEachIndexed { i, p -> if (grouped) at[p.remarks] = IntOffset(i * (colW + gap), y) }
+                    y += tileH + gap
+                }
+            }
+            val rows = (single.size + cols - 1) / cols
+            val total = if (grouped) y - gap else rows * (tileH + gap) - gap
+            if (!grouped) single.forEachIndexed { i, p -> at[p.remarks] = IntOffset((i % cols) * (colW + gap), (i / cols) * (tileH + gap)) }
+            layout(cons.maxWidth, total) {
+                heads.forEachIndexed { g, h -> h.placeRelative(0, headY[g]) }
+                tiles.forEach { (id, t) -> t.placeRelative(at[id] ?: IntOffset.Zero) }
+            }
+        }
+    }
+}
+
+private fun Modifier.glide(): Modifier = composed {
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val scope = rememberCoroutineScope()
+    var target by remember { mutableStateOf<IntOffset?>(null) }
+    val anim = remember { mutableStateOf<androidx.compose.animation.core.Animatable<IntOffset, androidx.compose.animation.core.AnimationVector2D>?>(null) }
+    onPlaced { target = it.positionInParent().round() }.offset {
+        val t = target ?: return@offset IntOffset.Zero
+        val a = anim.value ?: androidx.compose.animation.core.Animatable(t, IntOffset.VectorConverter).also { anim.value = it }
+        if (a.targetValue != t) scope.launch { a.animateTo(t, spec) }
+        a.value - t
+    }
+}
+
+@Composable
+private fun LiveChipPreview(chip: LiveChip, onSelect: (LiveChip) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val view = LocalView.current
+    var open by remember { mutableStateOf(false) }
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "liveTurn")
+    GroupCard {
+        Box {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("09:06", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.onSurface)
+                Spacer(Modifier.width(10.dp))
+                Box {
+                    Row(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(c.primary)
+                            .clickable {
+                                view.haptic(Haptic.Tap)
+                                open = true
+                            }
+                            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                            .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(androidx.compose.ui.res.painterResource(dev.yzewe.rynet.R.drawable.ic_shield), null, tint = c.onPrimary, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        androidx.compose.animation.AnimatedContent(chip, label = "liveChip") { k ->
+                            Text(k.example, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.onPrimary)
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Glyph.ArrowDown, null, tint = c.onPrimary, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn })
+                    }
+                    PickMenu(open, LiveChip.entries, { it == chip }, { it.title }, { it.example }, ::liveChipIcon, onDismiss = { open = false }) {
+                        open = false
+                        if (it != chip) onSelect(it)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Icon(Glyph.Wifi, null, tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Icon(Glyph.Battery, null, tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+private fun liveChipIcon(k: LiveChip) = when (k) {
+    LiveChip.Timer -> Glyph.Timer
+    LiveChip.Flag -> Glyph.Flag
+    LiveChip.Ping -> Glyph.Ping
+    LiveChip.Traffic -> Glyph.Data
+    LiveChip.Connections -> Glyph.Lan
 }

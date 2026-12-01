@@ -45,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -85,11 +87,13 @@ import dev.yzewe.rynet.vpn.RynetService
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun App(s: UiState, serversOnly: Boolean = false) {
+internal fun App(s: UiState, only: Screen? = null) {
+    val serversOnly = only == Screen.Servers
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbars = LocalSnackbars.current
@@ -438,6 +442,15 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
     }
     LaunchedEffect(s.settings.routing) { if (GeoWarn.needed(ctx, s.settings.routing)) geoDownload() }
     val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val livePing = s.vpn.status == Status.On && s.screen == Screen.Home && resumed.value.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    LaunchedEffect(livePing) {
+        if (!livePing) return@LaunchedEffect
+        delay(2000)
+        while (true) {
+            RynetService.livePing(ctx)
+            delay(20_000)
+        }
+    }
     val alert = remember(s.subs, alertEpoch, resumed.value) { ExpiryAlert.pick(ctx, s.subs) }
     val clock = rememberClock(s.vpn.status == Status.On)
     val icon by produceState<ImageBitmap?>(null, sub?.id, iconEpoch) {
@@ -451,12 +464,15 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
     LaunchedEffect(Unit) {
         if (s.settings.pingOnStart && !s.pings.running) pingSub(sub?.id)
     }
-    BackHandler(enabled = s.screen == Screen.AddSub && s.subs.isNotEmpty() || s.screen == Screen.Speed) { s.screen = Screen.Home }
+    BackHandler(enabled = s.screen == Screen.AddSub && s.subs.isNotEmpty()) { s.screen = Screen.Home }
     fun openSpeed(target: Selection?) {
         if (target == null) return
         s.sheet = Sheet.None
-        s.speedTarget = target
-        s.screen = Screen.Speed
+        if (only == Screen.Speed) {
+            s.speedTarget = target
+            return
+        }
+        ctx.startActivity(SpeedActivity.intent(ctx, target))
     }
     LaunchedEffect(s.pings) {
         val list = s.pingAll ?: return@LaunchedEffect
@@ -531,7 +547,7 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                 s.pingAll = null
                 RynetService.cancelPing(ctx)
             },
-            all = true,
+            all = s.subs.size > 1,
             allPing = s.pingAll?.let { list ->
                 val i = list.indexOf(s.pings.sub).coerceAtLeast(0)
                 (i + if (s.pings.running && s.pings.total > 0) s.pings.done.toFloat() / s.pings.total else 0f) / list.size
@@ -566,11 +582,14 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                 } else {
                     null
                 }
-                details?.let { e ->
+                details?.let { d -> entries.firstOrNull { it.key == d.key } ?: d }?.let { e ->
+                    val activeSel = if (s.settings.autoSelect) s.auto?.chosen ?: sel else sel
+                    val active = (s.vpn.status == Status.On || s.vpn.status == Status.Connecting) && !s.vpn.blocked && e.selection == activeSel
                     ServerDetails(
                         e.p, e.ping, e.error, s.pingsFor(ctx, e.sub)?.running == true, e.selection == sel,
                         onCheck = { pingSub(e.sub, e.p.remarks) }, onDismiss = { details = null }, waiting = e.waiting,
-                        onSpeed = { openSpeed(e.selection) }, edit = localEdit.takeIf { e.sub == Local.ID }, prefs = prefsFor(e.sub)
+                        onSpeed = { openSpeed(e.selection) }, edit = localEdit.takeIf { e.sub == Local.ID }, prefs = prefsFor(e.sub),
+                        connected = active, onDisconnect = { RynetService.disconnect(ctx, "server sheet") }
                     ) {
                         choose(e.selection)
                         afterPick()
@@ -579,8 +598,8 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                 }
                 AllServersContent(
                     entries, pinned, sel?.takeIf { !s.settings.autoSelect }, s.settings.autoFeature, s.settings.autoSelect, autoPick,
-                    s.settings.sort, s.settings.grid, s.settings.serverInfo, query,
-                    columns = if (pane) PANE_COLUMNS else null, navInset = !pane,
+                    s.settings.sort, s.settings.serverInfo, query,
+                    columns = if (pane) PANE_COLUMNS else s.settings.grid.fixed(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp), navInset = !pane,
                     onAuto = {
                         if (s.settings.autoSelect) {
                             s.sheet = Sheet.AutoWhy
@@ -600,9 +619,11 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
         ) { page, query, onFound ->
             val shown = page
             val pp = s.pingsFor(ctx, shown)
+            val activeSel = if (s.settings.autoSelect) s.auto?.chosen ?: sel else sel
+            val activeProfile = activeSel?.profile?.takeIf { shown == activeSel.sub && (s.vpn.status == Status.On || s.vpn.status == Status.Connecting) && !s.vpn.blocked }
             ServersContent(
                 s.profiles(ctx, shown), sel?.profile?.takeIf { sel.sub == shown && !s.settings.autoSelect }, pp?.results ?: emptyMap(), pp?.running == true,
-                s.settings.sort, s.settings.view, s.settings.grid,
+                s.settings.sort, s.settings.view,
                 onPing = { names -> pingSub(shown, names = names) },
                 onStopPing = { RynetService.cancelPing(ctx) },
                 info = s.settings.serverInfo,
@@ -614,13 +635,15 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                 edit = localEdit.takeIf { shown == Local.ID },
                 query = query,
                 fill = query.isNotBlank(),
-                columns = if (pane) PANE_COLUMNS else null,
+                columns = if (pane) PANE_COLUMNS else s.settings.grid.fixed(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp),
                 navInset = !pane,
                 stretch = true,
                 pingFab = false,
                 pingWave = false,
                 onFound = onFound,
-                prefs = prefsFor(shown)
+                prefs = prefsFor(shown),
+                connectedProfile = activeProfile,
+                onDisconnect = { RynetService.disconnect(ctx, "server sheet") }
             ) { p ->
                 choose(Selection(shown, p.remarks))
                 afterPick()
@@ -628,7 +651,7 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
             }
         }
     }
-    LaunchedEffect(s.screen) { if (serversOnly && s.screen == Screen.Home) (ctx as? Activity)?.finish() }
+    LaunchedEffect(s.screen) { if (only != null && s.screen == Screen.Home) (ctx as? Activity)?.finish() }
     AnimatedContent(
         targetState = s.screen,
         transitionSpec = {
@@ -665,7 +688,7 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                     profile = t?.let { s.profiles(ctx, it.sub).byRemarks(it.profile) },
                     onStart = { t?.let { RynetService.speedtest(ctx, it) } },
                     onCancel = { RynetService.cancelSpeedtest(ctx) },
-                    onBack = { s.screen = Screen.Home }
+                    onBack = { (ctx as? Activity)?.finish() }
                 )
             }
 
@@ -680,12 +703,13 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                     icon = icon,
                     vpn = s.vpn,
                     profile = s.profiles(ctx, sel?.sub).byRemarks(sel?.profile),
-                    ping = sel?.let { x ->
+                    ping = s.vpn.ping.takeIf { s.vpn.status == Status.On && it > 0 } ?: sel?.let { x ->
                         s.pingsFor(ctx, x.sub)?.results?.get(x.profile)
                             ?: s.auto?.candidates?.firstOrNull { it.sub == x.sub && it.profile == x.profile && it.ms >= 0 }?.ms
                     },
-                    pingWaiting = sel?.let { s.pingsFor(ctx, it.sub)?.waiting(it.profile) } == true,
+                    pingWaiting = !(s.vpn.status == Status.On && s.vpn.ping > 0) && sel?.let { s.pingsFor(ctx, it.sub)?.waiting(it.profile) } == true,
                     info = s.settings.serverInfo,
+                    bg = s.settings.homeBg,
                     alert = alert,
                     geoWarn = geoWarn,
                     geoBusy = geoBusy,
@@ -748,10 +772,10 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                     onAutoSettings = { ctx.startActivity(SettingsActivity.intent(ctx, SettingsActivity.page(SettingsPage.Auto))) }
                 )
                 if (!expanded) {
-                    ClassicHomeScreen(data, actions, clock)
+                    GrainHomeScreen(data, actions, clock)
                 } else {
                     TwoPane(
-                        home = { m -> ClassicHomeScreen(data, actions, clock, pane = true, modifier = m) },
+                        home = { m -> GrainHomeScreen(data, actions, clock, pane = true, modifier = m) },
                         servers = { m -> Box(m) { ServersPage(pane = true) } }
                     )
                 }
@@ -774,7 +798,6 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                 progress = (pings?.done ?: 0) to (pings?.total ?: 0),
                 sort = s.settings.sort,
                 view = s.settings.view,
-                grid = s.settings.grid,
                 info = s.settings.serverInfo,
                 onPing = { names -> pingSub(shown, names = names) },
                 onStopPing = { RynetService.cancelPing(ctx) },
@@ -786,7 +809,7 @@ internal fun App(s: UiState, serversOnly: Boolean = false) {
                     if (s.vpn.status != Status.Off) connect()
                 },
                 onDismiss = { s.sheet = Sheet.None },
-                title = tr("Вход цепочки", "Chain entry"),
+                title = tr("Первый сервер цепочки", "First chain server"),
                 header = { SubChips(s.subs, shown) { s.entryShown = it } },
                 contentKey = shown
             )

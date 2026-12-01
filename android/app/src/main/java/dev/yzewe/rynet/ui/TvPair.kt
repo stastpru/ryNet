@@ -102,7 +102,7 @@ fun TvReceivePanel(onPayload: suspend (TvLink.Payload) -> String?) {
                 Text(
                     when (st) {
                         Receive.Waiting -> tr("Отсканируйте камерой телефона", "Scan with your phone camera")
-                        Receive.Busy -> tr("Получаем подписки…", "Receiving subscriptions…")
+                        Receive.Busy -> tr("Получение подписок…", "Receiving subscriptions…")
                         Receive.NoNetwork -> tr("Телевизор не в локальной сети", "The TV is not on a local network")
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -150,7 +150,7 @@ fun TvSendSheet(offer: TvLink.Offer, subs: List<Sub>, onDismiss: () -> Unit) {
             }
             runCatching { TvLink.send(offer, payload) }
                 .onSuccess {
-                    snackbars.notice(tr("Подписки на телевизоре", "Subscriptions are on the TV"))
+                    snackbars.notice(tr("Подписки отправлены на телевизор", "Subscriptions sent to the TV"))
                     dismiss = System.nanoTime()
                 }
                 .onFailure { snackbars.error(tr("Не удалось передать: ${it.message}", "Couldn't send: ${it.message}")) }
@@ -220,8 +220,8 @@ internal fun TvSendForm(
             colors = TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                focusedContainerColor = MaterialTheme.colorScheme.card,
+                unfocusedContainerColor = MaterialTheme.colorScheme.card
             ),
             modifier = Modifier.fillMaxWidth().remoteField(RoundedCornerShape(Segments.Outer))
         )

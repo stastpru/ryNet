@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,18 +18,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
@@ -86,12 +79,15 @@ internal fun ServerDetails(
     onSpeed: (() -> Unit)? = null,
     edit: ServerEdit? = null,
     prefs: ServerPrefs? = null,
+    connected: Boolean = false,
+    onDisconnect: (() -> Unit)? = null,
     onConnect: () -> Unit
 ) {
     val c = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     var close by remember { mutableLongStateOf(0L) }
     var connect by remember { mutableStateOf(false) }
+    var disconnect by remember { mutableStateOf(false) }
     var speedNext by remember { mutableStateOf(false) }
     LaunchedEffect(speedNext) {
         if (!speedNext) return@LaunchedEffect
@@ -109,7 +105,7 @@ internal fun ServerDetails(
     AppSheet(
         title = tr("Сервер", "Server"),
         onDismiss = {
-            if (connect) onConnect()
+            if (disconnect) onDisconnect?.invoke() else if (connect) onConnect()
             onDismiss()
         },
         topDivider = scroll.canScrollBackward,
@@ -121,21 +117,32 @@ internal fun ServerDetails(
                     connect = true
                     close++
                 }
-                if (selected) {
-                    ToggleButton(
-                        checked = true,
-                        onCheckedChange = { connectNow() },
-                        modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight),
-                        enabled = p.supported,
-                        shapes = ToggleButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
-                        colors = ToggleButtonDefaults.colors(checkedContainerColor = c.secondaryContainer, checkedContentColor = c.onSecondaryContainer)
+                when {
+                    connected && onDisconnect != null -> PillButton(
+                        tr("Отключиться", "Disconnect"),
+                        {
+                            disconnect = true
+                            close++
+                        },
+                        Modifier.weight(1f),
+                        accent = false
+                    )
+
+                    selected -> Row(
+                        Modifier
+                            .weight(1f)
+                            .height(ButtonDefaults.MediumContainerHeight)
+                            .clip(RoundedCornerShape(50))
+                            .background(c.secondaryContainer),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Check, null, modifier = Modifier.size(20.dp))
+                        Icon(Glyph.Check, null, tint = c.onSecondaryContainer, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonDefaults.MediumContainerHeight)))
-                        Text(tr("Подключён", "Connected"), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(tr("Выбран", "Selected"), color = c.onSecondaryContainer, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
-                } else {
-                    PillButton(tr("Подключиться", "Connect"), connectNow, Modifier.weight(1f), enabled = p.supported)
+
+                    else -> PillButton(tr("Подключиться", "Connect"), connectNow, Modifier.weight(1f), enabled = p.supported)
                 }
             }
         }
@@ -166,7 +173,7 @@ internal fun ServerDetails(
                             if (waiting) {
                                 LoadingIndicator(Modifier.size(24.dp), color = c.primary)
                             } else {
-                                Icon(Icons.Rounded.Refresh, tr("Проверить", "Check"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(50)).clickable(enabled = !pinging, onClick = onCheck))
+                                Icon(Glyph.Refresh, tr("Проверить", "Check"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(50)).clickable(enabled = !pinging, onClick = onCheck))
                             }
                         }
                     )
@@ -180,7 +187,7 @@ internal fun ServerDetails(
                 ping == Pings.TIMEOUT -> error ?: tr("Таймаут: сервер не ответил вовремя", "Timeout: the server didn't respond in time")
                 else -> null
             }
-            AnimatedVisibility(problem != null) { NoticeBlock(Icons.Rounded.Close, problem.orEmpty(), error = true) }
+            AnimatedVisibility(problem != null) { NoticeBlock(Glyph.Close, problem.orEmpty(), error = true) }
             val pair = prefs == null
             if (p.supported) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(if (pair) Segments.Gap else 8.dp)) {
@@ -199,7 +206,7 @@ internal fun ServerDetails(
             }
             val rows = listOfNotNull<@Composable (Shape) -> Unit>(
                 { shape -> NameRow(p.name, shape) },
-                prefs?.body?.let { { shape -> LinkRow(Icons.Rounded.Info, tr("Подробности", "Details"), tr("Весь конфиг: адрес, ключи, транспорт", "Full config: address, keys, transport"), shape) { config = true } } },
+                prefs?.body?.let { { shape -> LinkRow(Glyph.Info, tr("Конфигурация", "Configuration"), tr("Адрес, ключи, транспорт и JSON", "Address, keys, transport and JSON"), shape) { config = true } } },
                 p.link?.let { link -> { shape -> ShareRow(p.name, link, shape) } }
             )
             if (rows.isNotEmpty()) {
@@ -225,7 +232,7 @@ private fun StatValue(v: String?) {
 
 @Composable
 private fun Stat(icon: ImageVector, tint: androidx.compose.ui.graphics.Color, unit: String, shape: Shape, modifier: Modifier, ready: Boolean, value: @Composable () -> Unit, trailing: (@Composable () -> Unit)? = null) {
-    Column(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.clip(shape).background(MaterialTheme.colorScheme.card).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp).popOnChange(ready))
             Spacer(Modifier.width(4.dp))
@@ -267,7 +274,7 @@ private fun LinkRow(icon: ImageVector, title: String, subtitle: String?, shape: 
     val c = MaterialTheme.colorScheme
     val src = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.surfaceContainerHigh).clickable(src, ripple(), onClick = onClick).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.card).clickable(src, ripple(), onClick = onClick).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RowIcon(icon, src)
@@ -276,7 +283,7 @@ private fun LinkRow(icon: ImageVector, title: String, subtitle: String?, shape: 
             Text(title, style = MaterialTheme.typography.bodyLarge, color = c.onSurface)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        Icon(Icons.Rounded.KeyboardArrowRight, null, tint = c.onSurfaceVariant)
+        Icon(Glyph.ArrowRight, null, tint = c.onSurfaceVariant)
     }
 }
 
@@ -300,16 +307,16 @@ private fun NameRow(name: String, shape: Shape) {
         }
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.surfaceContainerHigh).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.card).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RowIcon(Glyph.Caption)
+        RowIcon(Glyph.Tag)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(tr("Имя", "Name"), style = MaterialTheme.typography.bodyLarge, color = c.onSurface)
             Text(name, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         }
-        CircleIconButton(if (copied) Icons.Rounded.Check else Glyph.Copy, tr("Скопировать имя", "Copy name"), {
+        CircleIconButton(if (copied) Glyph.Check else Glyph.Copy, tr("Скопировать имя", "Copy name"), {
             clipboard.setText(AnnotatedString(name))
             copied = true
         }, container = androidx.compose.ui.graphics.Color.Transparent, tint = if (copied) c.primary else c.onSurfaceVariant)
@@ -331,7 +338,7 @@ private fun ShareRow(name: String, link: String, shape: Shape) {
     }
     if (qr) QrSheet(name, link) { qr = false }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.surfaceContainerHigh).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.card).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RowIcon(Glyph.Link)
@@ -341,11 +348,11 @@ private fun ShareRow(name: String, link: String, shape: Shape) {
             Text(link.substringBefore("://") + "://" + link.substringAfter("://").substringAfter('@').substringBefore('?').substringBefore('#').substringBefore('/'), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         CircleIconButton(Glyph.Qr, tr("QR-код", "QR code"), { qr = true }, container = androidx.compose.ui.graphics.Color.Transparent, tint = c.onSurfaceVariant)
-        CircleIconButton(if (copied) Icons.Rounded.Check else Glyph.Copy, tr("Скопировать ссылку", "Copy link"), {
+        CircleIconButton(if (copied) Glyph.Check else Glyph.Copy, tr("Скопировать ссылку", "Copy link"), {
             clipboard.setText(AnnotatedString(link))
             copied = true
         }, container = androidx.compose.ui.graphics.Color.Transparent, tint = if (copied) c.primary else c.onSurfaceVariant)
-        CircleIconButton(Icons.Rounded.Share, tr("Поделиться", "Share"), {
+        CircleIconButton(Glyph.Share, tr("Поделиться", "Share"), {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
             runCatching { ctx.startActivity(Intent.createChooser(send, name)) }
         }, container = androidx.compose.ui.graphics.Color.Transparent, tint = c.onSurfaceVariant)
@@ -385,20 +392,22 @@ private fun ConfigSheet(p: Profile, body: (() -> String?)?, onDismiss: () -> Uni
             runCatching { parseConfig(Native.details(text, p.remarks)) }.getOrElse { Config(emptyList(), null, it.message ?: it.toString()) }
         }
     }
-    AppSheet(title = tr("Подробности", "Details"), onDismiss = onDismiss, topDivider = scroll.canScrollBackward, fillMaxHeight = true) {
+    AppSheet(title = tr("Конфигурация", "Configuration"), onDismiss = onDismiss, topDivider = scroll.canScrollBackward, fillMaxHeight = true) {
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val cfg = config
             when {
                 cfg == null -> LoadingIndicator(Modifier.align(Alignment.CenterHorizontally).padding(32.dp), color = c.primary)
 
-                cfg.error != null -> NoticeBlock(Icons.Rounded.Close, cfg.error, error = true)
+                cfg.error != null -> NoticeBlock(Glyph.Close, cfg.error, error = true)
 
                 else -> {
                     cfg.groups.forEach { g ->
+                        val rows = g.rows.filter { it.value.isNotBlank() }
+                        if (rows.isEmpty()) return@forEach
                         Column {
                             Text(g.title, style = PageType.header, color = c.primary, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(Segments.Gap)) {
-                                g.rows.forEachIndexed { i, r -> ConfigLine(r, Segments.shape(i, g.rows.size)) { clipboard.setText(AnnotatedString(r.value)) } }
+                                rows.forEachIndexed { i, r -> ConfigLine(r, Segments.shape(i, rows.size)) { clipboard.setText(AnnotatedString(r.value)) } }
                             }
                         }
                     }
@@ -414,29 +423,40 @@ private fun ConfigLine(r: ConfigRow, shape: Shape, onCopy: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var shown by remember { mutableStateOf(false) }
     val value = if (r.secret && !shown) "•".repeat(8) + r.value.takeLast(4) else r.value
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(c.surfaceContainerHigh).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(r.key, style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.width(112.dp), maxLines = 2)
-        Text(
-            value,
-            color = c.onSurface,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
-            style = if (r.mono) MaterialTheme.typography.bodyMedium.merge(TextStyle(fontFamily = FontFamily.Monospace)) else MaterialTheme.typography.bodyLarge
-        )
-        if (r.secret) {
-            CircleIconButton(
-                if (shown) Glyph.EyeOff else Glyph.Eye,
-                tr("Показать", "Show"),
-                { shown = !shown },
-                container = androidx.compose.ui.graphics.Color.Transparent,
-                tint = c.onSurfaceVariant
-            )
+    val valueStyle = if (r.mono) MaterialTheme.typography.bodyMedium.merge(TextStyle(fontFamily = FontFamily.Monospace)) else MaterialTheme.typography.bodyLarge
+    BoxWithConstraints {
+        val compact = maxWidth < 340.dp
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(c.card).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (compact) {
+                Column(Modifier.weight(1f).padding(end = 8.dp, top = 2.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(r.key, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(value, color = c.onSurface, maxLines = if (r.secret && !shown) 1 else 3, overflow = TextOverflow.Ellipsis, style = valueStyle)
+                }
+            } else {
+                Text(r.key, style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.widthIn(min = 112.dp, max = 152.dp).padding(end = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    value,
+                    color = c.onSurface,
+                    maxLines = if (r.secret && !shown) 1 else 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    style = valueStyle
+                )
+            }
+            if (r.secret) {
+                CircleIconButton(
+                    if (shown) Glyph.EyeOff else Glyph.Eye,
+                    tr("Показать", "Show"),
+                    { shown = !shown },
+                    container = androidx.compose.ui.graphics.Color.Transparent,
+                    tint = c.onSurfaceVariant
+                )
+            }
+            if (r.copy) CopyIcon(onCopy)
         }
-        if (r.copy) CopyIcon(onCopy)
     }
 }
 
@@ -449,7 +469,7 @@ private fun CopyIcon(onCopy: () -> Unit) {
             done = false
         }
     }
-    CircleIconButton(if (done) Icons.Rounded.Check else Glyph.Copy, tr("Скопировать", "Copy"), {
+    CircleIconButton(if (done) Glyph.Check else Glyph.Copy, tr("Скопировать", "Copy"), {
         onCopy()
         done = true
     }, container = androidx.compose.ui.graphics.Color.Transparent, tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -460,12 +480,12 @@ private fun JsonCard(json: String, onCopy: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     val lines = json.lines()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Segments.Outer)).background(c.surfaceContainerHigh).animateContentSize().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Segments.Outer)).background(c.card).animateContentSize().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Конфиг JSON", "Config JSON"), style = MaterialTheme.typography.titleSmall, color = c.onSurface, modifier = Modifier.weight(1f))
             CopyIcon(onCopy)
             CircleIconButton(
-                if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                if (open) Glyph.ArrowUp else Glyph.ArrowDown,
                 if (open) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand"),
                 { open = !open },
                 container = androidx.compose.ui.graphics.Color.Transparent,

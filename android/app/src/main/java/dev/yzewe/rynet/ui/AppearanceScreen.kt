@@ -2,6 +2,8 @@
 
 package dev.yzewe.rynet.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -27,8 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -64,11 +64,9 @@ private val RADII = listOf(0, 4, 8, 12, 16, 20, 24, 28)
 @Composable
 fun AppearanceScreen(settings: Settings, onChange: (Settings) -> Unit, onBack: () -> Unit) {
     var iconSheet by remember { mutableStateOf(false) }
-    var animSheet by remember { mutableStateOf(false) }
-    val orb = OrbStyle.of(settings.orbStyle) ?: OrbStyle.Wave
     PageScaffold(tr("Оформление", "Appearance"), onBack = onBack) {
         item {
-            Column(Modifier.enter(0)) {
+            Column {
                 ChoiceBlock(tr("Тема", "Theme"), ThemeMode.entries, settings.theme, { it.title }) { onChange(settings.copy(theme = it)) }
                 Group(
                     items = listOfNotNull(
@@ -88,24 +86,23 @@ fun AppearanceScreen(settings: Settings, onChange: (Settings) -> Unit, onBack: (
                         }
                         SegmentDivider()
                         IconRow(iconSheet) { iconSheet = true }
-                        SegmentDivider()
-                        AnimationRow(orb) { animSheet = true }
                     }
                 )
             }
         }
         item {
-            Column(Modifier.enter(1)) {
+            Column {
                 StepBlock(
-                    tr("Скругление секций", "Section corners"),
+                    tr("Скругление карточек", "Card corners"),
                     RADII,
                     RADII.minBy { abs(it - settings.sectionRadius) },
                     { "$it dp" },
                     tick = { "$it" },
                     live = true
                 ) { onChange(settings.copy(sectionRadius = it)) }
+                BgPicker(settings.homeBg) { onChange(settings.copy(homeBg = it)) }
                 ChoiceBlock(
-                    tr("Разделитель", "Divider"),
+                    tr("Отступы в группах", "Group spacing"),
                     SectionDivider.entries,
                     settings.sectionDivider,
                     { it.title }
@@ -114,24 +111,38 @@ fun AppearanceScreen(settings: Settings, onChange: (Settings) -> Unit, onBack: (
         }
     }
     if (iconSheet) IconSheet(onDismiss = { iconSheet = false })
-    if (animSheet) StylePicker(orb, onPick = { onChange(settings.copy(orbStyle = it.key)) }, onDismiss = { animSheet = false })
 }
 
 @Composable
-private fun AnimationRow(style: OrbStyle, onClick: () -> Unit) {
-    val view = LocalView.current
-    val src = remember { MutableInteractionSource() }
-    SettingsRow(
-        shape = RoundedCornerShape(Segments.Inner),
-        onClick = {
-            view.haptic(Haptic.Tap)
-            onClick()
-        },
-        leading = { RowIcon(Glyph.Pulse, src) },
-        title = tr("Анимация", "Animation"),
-        summary = style.title,
-        interactionSource = src
-    ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+private fun BgPicker(selected: dev.yzewe.rynet.data.HomeBg, onPick: (dev.yzewe.rynet.data.HomeBg) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val view = androidx.compose.ui.platform.LocalView.current
+    BlockTitle(tr("Фон главной", "Home background"))
+    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        dev.yzewe.rynet.data.HomeBg.entries.forEach { bg ->
+            val on = bg == selected
+            val ring by androidx.compose.animation.animateColorAsState(if (on) c.primary else c.outlineVariant, label = "bgRing")
+            val width by androidx.compose.animation.core.animateDpAsState(if (on) 3.dp else 1.dp, label = "bgRingWidth")
+            Column(
+                Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).clickable {
+                    view.haptic(Haptic.Segment)
+                    onPick(bg)
+                },
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.72f)
+                        .border(width, ring, shape)
+                        .padding(5.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(17.dp))
+                ) { HomeBgSample(bg, Modifier.fillMaxSize()) }
+                Text(bg.title, style = MaterialTheme.typography.labelLarge, color = if (on) c.primary else c.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
 }
 
 @Composable

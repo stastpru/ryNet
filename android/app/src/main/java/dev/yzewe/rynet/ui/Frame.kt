@@ -1,5 +1,6 @@
 package dev.yzewe.rynet.ui
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -65,7 +66,9 @@ fun ComponentActivity.AppFrame(settings: Settings, content: @Composable () -> Un
             LocalContentColor provides MaterialTheme.colorScheme.onSurface,
             LocalRippleConfiguration provides if (tv) TV_RIPPLE else RippleConfiguration()
         ) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            val page = MaterialTheme.colorScheme.page
+            SideEffect { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(page.toArgb())) }
+            Box(Modifier.fillMaxSize().background(page)) {
                 content()
                 SnackbarHost(snackbars)
             }

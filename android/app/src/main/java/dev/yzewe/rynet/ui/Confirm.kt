@@ -1,12 +1,13 @@
 package dev.yzewe.rynet.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,12 +21,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.hostOf
@@ -35,7 +33,7 @@ import dev.yzewe.rynet.tr
 fun DeleteDialog(title: String, text: String, confirmText: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+        icon = { Icon(Glyph.Delete, contentDescription = null) },
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
@@ -148,25 +146,26 @@ fun SendLogsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyph.Upload, contentDescription = null) },
-        title = { Text(tr("Отправлять логи разработчику?", "Send logs to the developer?")) },
+        title = { Text(tr("Включить отправку логов?", "Enable log sending?")) },
         text = {
-            val link = TextLinkStyles(
-                SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
-            )
-            Text(
-                buildAnnotatedString {
-                    append(
-                        tr(
-                            "Включится подробный журнал, и каждые 2 часа работы VPN он будет уходить на api.rynet.app. В нём адреса сайтов и серверов, к которым шли подключения, модель телефона и версия Android. Ключей и ссылок подписок там нет.",
-                            "The verbose log turns on and is sent to api.rynet.app every 2 hours of VPN use. It holds the addresses of sites and servers that were connected to, the phone model and Android version. No keys or subscription links."
-                        )
+            val uri = LocalUriHandler.current
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    tr(
+                        "Включится подробный журнал, и каждые 2 часа работы VPN он будет отправляться на api.rynet.app. В нём адреса сайтов и серверов, к которым шли подключения, модель телефона и версия Android. Ключей и ссылок подписок там нет.",
+                        "The verbose log turns on and is sent to api.rynet.app every 2 hours of VPN use. It holds the addresses of sites and servers that were connected to, the phone model and Android version. No keys or subscription links."
                     )
-                    append("\n\n")
-                    withLink(LinkAnnotation.Url(Endpoints.PRIVACY, link)) {
-                        append(tr("Политика конфиденциальности", "Privacy policy"))
-                    }
-                }
-            )
+                )
+                Text(
+                    tr("Политика конфиденциальности", "Privacy policy"),
+                    color = MaterialTheme.colorScheme.primary,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(role = Role.Button) { runCatching { uri.openUri(Endpoints.PRIVACY) } }
+                        .padding(vertical = 2.dp)
+                )
+            }
         },
         confirmButton = {
             TextButton(onClick = {

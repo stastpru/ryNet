@@ -45,6 +45,9 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".ui.SpeedActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.SettingsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
@@ -118,8 +121,8 @@
             android:targetActivity=".ui.HomeActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_bsod"
-            android:roundIcon="@mipmap/ic_launcher_bsod">
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -130,8 +133,8 @@
             android:targetActivity=".ui.HomeActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_offline"
-            android:roundIcon="@mipmap/ic_launcher_offline">
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -142,8 +145,8 @@
             android:targetActivity=".ui.HomeActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_layout"
-            android:roundIcon="@mipmap/ic_launcher_layout">
+            android:icon="@mipmap/ic_launcher_vector"
+            android:roundIcon="@mipmap/ic_launcher_vector">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -166,8 +169,20 @@
             android:targetActivity=".ui.HomeActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_aurora"
-            android:roundIcon="@mipmap/ic_launcher_aurora">
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="dev.yzewe.rvpn.ui.IconDots"
+            android:targetActivity=".ui.HomeActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dots"
+            android:roundIcon="@mipmap/ic_launcher_dots">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

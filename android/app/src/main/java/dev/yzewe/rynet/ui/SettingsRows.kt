@@ -29,6 +29,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,17 +54,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -159,7 +149,6 @@ import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
 import dev.yzewe.rynet.data.RoutingMode
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -224,7 +213,7 @@ internal fun Group(
 
 @Composable
 internal fun GroupCard(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Segments.Inner)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) { content() }
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Segments.Inner)).background(MaterialTheme.colorScheme.card)) { content() }
 }
 
 @Composable
@@ -251,7 +240,7 @@ internal fun RowIcon(icon: ImageVector, source: InteractionSource, checked: Bool
     val c = MaterialTheme.colorScheme
     if (circle) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
-            LiveIcon(icon, checked, source, c.onPrimaryContainer, size = 22.dp)
+            FilledIcon(icon, null, c.onPrimaryContainer, Modifier.size(22.dp))
         }
     } else {
         val tint by animateColorAsState(if (checked == true) c.primary else c.onSurfaceVariant, Springs.effects(), label = "rowIcon")
@@ -290,7 +279,7 @@ internal fun SettingRow(it: Item, circle: Boolean = false) {
             it.checked != null -> Switch(checked = it.checked, onCheckedChange = null)
             it.busy -> LoadingIndicator(Modifier.size(24.dp))
             it.action || click == null -> {}
-            else -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.onSurfaceVariant)
+            else -> Icon(Glyph.ArrowRight, contentDescription = null, tint = c.onSurfaceVariant)
         }
     }
 }
@@ -321,7 +310,7 @@ internal fun SettingsRow(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.card)
             .remoteFocus(src, shape, inward = true)
             .then(
                 when {
@@ -354,13 +343,6 @@ internal fun SettingsRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun BackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr("Назад", "Back"))
-    }
-}
 
 @Composable
 internal fun <T> DropdownRow(
@@ -454,7 +436,7 @@ private fun OptionRow(text: String, summary: String?, selected: Boolean, multi: 
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(c.surfaceContainerHigh)
+            .background(c.card)
             .remoteFocus(src, shape, inward = true)
             .clickable(interactionSource = src, indication = ripple(), onClick = onClick)
             .semantics {
@@ -472,7 +454,7 @@ private fun OptionRow(text: String, summary: String?, selected: Boolean, multi: 
             Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
         } else {
             Icon(
-                Icons.Rounded.Check,
+                Glyph.Check,
                 contentDescription = null,
                 tint = c.primary,
                 modifier = Modifier.padding(start = 12.dp).size(24.dp).graphicsLayer {
@@ -481,6 +463,56 @@ private fun OptionRow(text: String, summary: String?, selected: Boolean, multi: 
                     alpha = mark.coerceIn(0f, 1f)
                 }
             )
+        }
+    }
+}
+
+@Composable
+internal fun <T> PickMenu(
+    open: Boolean,
+    options: List<T>,
+    selected: (T) -> Boolean,
+    label: (T) -> String,
+    summary: ((T) -> String)? = null,
+    icon: ((T) -> ImageVector)? = null,
+    multi: Boolean = false,
+    onDismiss: () -> Unit,
+    onPick: (T) -> Unit
+) {
+    val c = MaterialTheme.colorScheme
+    val view = LocalView.current
+    androidx.compose.material3.DropdownMenuPopup(expanded = open, onDismissRequest = onDismiss) {
+        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(0, 1), containerColor = MaterialTheme.colorScheme.card) {
+            options.forEachIndexed { i, o ->
+                val on = selected(o)
+                val shape = androidx.compose.material3.MenuDefaults.itemShape(i, options.size).shape
+                val tint = if (on && !multi) c.onSecondaryContainer else c.onSurfaceVariant
+                androidx.compose.material3.DropdownMenuItem(
+                    onClick = {
+                        view.haptic(if (multi) (if (on) Haptic.ToggleOff else Haptic.ToggleOn) else Haptic.Segment)
+                        onPick(o)
+                    },
+                    text = { Text(label(o), color = if (on && !multi) c.onSecondaryContainer else c.onSurface) },
+                    shape = shape,
+                    leadingIcon = icon?.let { f -> { Icon(f(o), null, tint = tint) } },
+                    supportingText = summary?.invoke(o)?.takeIf { it.isNotEmpty() }?.let { t -> { Text(t, color = tint) } },
+                    trailingContent = {
+                        if (multi) {
+                            Checkbox(checked = on, onCheckedChange = null)
+                        } else if (on) {
+                            Icon(Glyph.Check, null, tint = c.onSecondaryContainer)
+                        }
+                    },
+                    modifier = Modifier
+                        .widthIn(min = 220.dp, max = 320.dp)
+                        .clip(shape)
+                        .background(if (on && !multi) c.secondaryContainer else Color.Transparent)
+                        .semantics {
+                            role = if (multi) Role.Checkbox else Role.RadioButton
+                            if (multi) toggleableState = androidx.compose.ui.state.ToggleableState(on) else this.selected = on
+                        }
+                )
+            }
         }
     }
 }

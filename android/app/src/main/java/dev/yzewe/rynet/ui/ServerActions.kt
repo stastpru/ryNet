@@ -60,17 +60,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -146,7 +135,6 @@ import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.Section
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -177,7 +165,7 @@ internal fun PrefActions(p: Profile, prefs: ServerPrefs) {
             { prefs.onPin(p, !pinned) },
             Modifier.weight(1f),
             accent = false,
-            container = if (pinned) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+            container = if (pinned) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.inner,
             contentColor = if (pinned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
             leading = { Icon(Glyph.Pin, null, modifier = Modifier.size(20.dp)) }
         )
@@ -186,7 +174,7 @@ internal fun PrefActions(p: Profile, prefs: ServerPrefs) {
             { editing = true },
             Modifier.weight(1f),
             accent = false,
-            container = MaterialTheme.colorScheme.surfaceContainerHighest,
+            container = MaterialTheme.colorScheme.inner,
             contentColor = MaterialTheme.colorScheme.onSurface,
             leading = { Icon(Glyph.Globe, null, modifier = Modifier.size(20.dp)) }
         )
@@ -215,18 +203,18 @@ internal fun EditActions(p: Profile, edit: ServerEdit, then: () -> Unit) {
             { renaming = true },
             Modifier.weight(1f),
             accent = false,
-            container = MaterialTheme.colorScheme.surfaceContainerHighest,
+            container = MaterialTheme.colorScheme.inner,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            leading = { Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(20.dp)) }
+            leading = { Icon(Glyph.Edit, null, modifier = Modifier.size(20.dp)) }
         )
         PillButton(
             tr("Удалить", "Delete"),
             { removing = true },
             Modifier.weight(1f),
             accent = false,
-            container = MaterialTheme.colorScheme.surfaceContainerHighest,
+            container = MaterialTheme.colorScheme.inner,
             contentColor = MaterialTheme.colorScheme.error,
-            leading = { Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(20.dp)) }
+            leading = { Icon(Glyph.Delete, null, modifier = Modifier.size(20.dp)) }
         )
     }
 }

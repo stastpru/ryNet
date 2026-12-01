@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -123,12 +124,13 @@ fun CircleIconButton(
     modifier: Modifier = Modifier,
     accent: Boolean = false,
     size: Dp = 40.dp,
-    container: Color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-    tint: Color = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    container: Color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.card,
+    tint: Color = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+    raised: Boolean = false
 ) {
     FilledIconButton(
         onClick = hapticOnClick(onClick = onClick),
-        modifier = modifier.minimumInteractiveComponentSize().size(size),
+        modifier = modifier.minimumInteractiveComponentSize().then(if (raised) Modifier.shadow(6.dp, CircleShape, ambientColor = RaisedShade, spotColor = RaisedShade) else Modifier).size(size),
         shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledIconButtonColors(containerColor = container, contentColor = tint)
     ) {
@@ -205,3 +207,5 @@ fun Chip(
 
 @Composable
 fun navBottom(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+internal val RaisedShade = Color.Black.copy(alpha = 0.6f)

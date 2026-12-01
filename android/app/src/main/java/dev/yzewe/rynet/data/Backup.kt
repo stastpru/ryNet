@@ -17,7 +17,7 @@ object Backup {
         Network("network", "Сеть: цепочка, фрагментация, MTU", "Network: chain, fragmentation, MTU", listOf("chain", "proxyMode", "proxyPort", "chainSub", "chainProfile", "fragment", "fragmentLength", "fragmentInterval", "mtu", "killSwitch", "background", "serverDns", "serverDnsCustom", "dnsServers", "perServerDns", "vpnAppsOnly")),
         Ping("ping", "Пинг и проверка сервера", "Ping and server health check", listOf("pingOnStart", "pingMode", "pingParallel", "pingTimeout", "pingUrl", "ipUrl", "healthCheck", "healthSec", "healthNotify", "autoSwitch", "healthIdle", "autoSelect", "autoFeature", "autoInterval", "reserveOnlyOnWhitelists")),
         SubSettings("subSettings", "Обновление подписок и HWID", "Subscription updates and HWID", listOf("autoUpdate", "sendHwid", "subClient", "subHeaders", "hwid", "refreshNotices")),
-        App("app", "Внешний вид и приложение", "Appearance and app", listOf("theme", "wallpaperColors", "seedColor", "orbStyle", "sort", "view", "grid", "sectionRadius", "sectionDivider", "serverInfo", "exitFlags", "pins", "notifyDetails", "liveUpdate", "autostart", "wifiPause", "lockOff", "debugLog", "sendLogs"))
+        App("app", "Внешний вид и приложение", "Appearance and app", listOf("theme", "wallpaperColors", "seedColor", "orbStyle", "sort", "view", "sectionRadius", "sectionDivider", "serverInfo", "exitFlags", "pins", "notifyDetails", "liveUpdate", "autostart", "wifiPause", "lockOff", "debugLog", "sendLogs"))
         ;
 
         val title: String get() = tr(ruTitle, enTitle)

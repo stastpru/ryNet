@@ -53,17 +53,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -159,7 +148,6 @@ import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
 import dev.yzewe.rynet.data.RoutingMode
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -182,28 +170,28 @@ private fun List<Int>.nearest(value: Int): Int = minBy { abs(it - value) }
 
 @Composable
 internal fun HealthGroup(settings: Settings, onChange: (Settings) -> Unit) {
-    Header(tr("Проверка соединения", "Connection check"))
+    Header(tr("Контроль соединения", "Connection monitor"))
     Group(
         listOf(
             Item(
-                Icons.Rounded.Favorite,
+                Glyph.Heart,
                 MaterialShapes.Cookie12Sided,
-                tr("Проверять сервер", "Check server"),
-                tr("Следить, что подключённый сервер отвечает", "Keep checking that the connected server responds"),
+                tr("Следить за связью", "Monitor connection"),
+                tr("Проверять, отвечает ли текущий сервер", "Check that the active server responds"),
                 settings.healthCheck
             ) { onChange(settings.copy(healthCheck = !settings.healthCheck)) }
         )
     )
     Reveal(settings.healthCheck) {
         StepBlock(
-            tr("Раз в", "Every"),
+            tr("Интервал", "Interval"),
             Settings.HEALTH_STEPS,
             Settings.HEALTH_STEPS.nearest(settings.healthSec),
             ::healthLabel,
             tick = { if (it < 60) tr("${it}с", "${it}s") else tr("${it / 60}м", "${it / 60}m") }
         ) { onChange(settings.copy(healthSec = it)) }
         ChoiceBlock(
-            tr("Если не отвечает", "If not responding"),
+            tr("При потере ответа", "On lost response"),
             listOf(0, 1, 2),
             if (settings.healthIdle) {
                 2
@@ -224,10 +212,10 @@ internal fun HealthGroup(settings: Settings, onChange: (Settings) -> Unit) {
             Group(
                 listOf(
                     Item(
-                        Icons.Rounded.Notifications,
+                        Glyph.Bell,
                         MaterialShapes.Cookie7Sided,
-                        tr("Уведомлять, если не отвечает", "Notify if not responding"),
-                        tr("Уведомление, если сервер перестал отвечать", "A notification when the server stops responding"),
+                        tr("Уведомлять о сбое", "Notify on failure"),
+                        tr("Показывать уведомление, если сервер не отвечает", "Show a notification when the server stops responding"),
                         settings.healthNotify
                     ) { onChange(settings.copy(healthNotify = !settings.healthNotify)) }
                 )
@@ -268,20 +256,20 @@ internal fun PingGroup(settings: Settings, onChange: (Settings) -> Unit) {
             Item(
                 Glyph.Ping,
                 MaterialShapes.Clover4Leaf,
-                tr("Адрес проверки", "Test URL"),
+                tr("URL проверки", "Test URL"),
                 settings.pingUrl.ifBlank { tr("generate_204 · по\u00A0умолчанию", "generate_204 · default") }
             ) { urlDialog = true },
             Item(
                 Glyph.IpCheck,
                 MaterialShapes.Circle,
-                tr("Адрес проверки IP", "IP check URL"),
+                tr("URL определения IP", "IP lookup URL"),
                 settings.ipUrl.ifBlank { tr("ipwho.is · по\u00A0умолчанию", "ipwho.is · default") }
             ) { ipDialog = true }
         ),
         top = {
             DropdownRow(
                 Glyph.Speed,
-                tr("Способ", "Method"),
+                tr("Способ замера", "Measure method"),
                 PingMode.entries,
                 settings.pingMode,
                 { it.title },
@@ -290,7 +278,7 @@ internal fun PingGroup(settings: Settings, onChange: (Settings) -> Unit) {
         }
     )
     StepBlock(
-        tr("Одновременно", "Parallel"),
+        tr("Потоков проверки", "Concurrent checks"),
         PARALLEL,
         PARALLEL.nearest(settings.pingParallel),
         { "$it" }

@@ -50,4 +50,4 @@ cd desktop-qt && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && ninj
 [GPL-3.0-or-later](LICENSE). Сторонние компоненты сохраняют свои лицензии: uTLS
 ([`core/rv-tls/src/hello/LICENSE-utls.txt`](core/rv-tls/src/hello/LICENSE-utls.txt)), патченные
 крейты в [`core/vendor`](core/vendor), флаги [flag-icons](https://github.com/lipis/flag-icons) (MIT),
-шрифт Google Sans Flex (OFL), Wintun.
+иконки [Remix Icon](https://github.com/Remix-Design/RemixIcon) (Apache-2.0), шрифт Google Sans Flex (OFL), Wintun.

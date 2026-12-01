@@ -53,17 +53,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -159,7 +148,6 @@ import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
 import dev.yzewe.rynet.data.RoutingMode
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -182,7 +170,7 @@ internal fun PingUrlDialog(current: String, onDismiss: () -> Unit, onSave: (Stri
     val urlRe = Regex("""^https?://[^\s/]+(/\S*)?$""")
     val valid = text.isBlank() || text.split(Regex("[\\s,;]+")).filter { it.isNotEmpty() }.all { urlRe.matches(it) }
     AppSheet(
-        tr("Адрес проверки", "Test URL"),
+        tr("URL проверки", "Test URL"),
         onDismiss,
         imePadding = true,
         footer = {
@@ -197,7 +185,7 @@ internal fun PingUrlDialog(current: String, onDismiss: () -> Unit, onSave: (Stri
                 value = text,
                 onValueChange = { text = it },
                 placeholder = { Text("http://www.gstatic.com/generate_204") },
-                supportingText = { Text(tr("Можно несколько адресов: сервер годен, если отвечает хоть один", "Several addresses allowed: a server passes if any one answers")) },
+                supportingText = { Text(tr("Можно указать несколько URL: сервер считается рабочим, если отвечает хотя бы один", "Multiple URLs allowed: a server works if at least one responds")) },
                 singleLine = false,
                 maxLines = 4,
                 isError = !valid,
@@ -216,7 +204,7 @@ internal fun IpUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String
     var text by rememberSaveable { mutableStateOf(current) }
     val valid = text.isBlank() || Regex("""^https?://[^\s/]+(/\S*)?$""").matches(text.trim())
     AppSheet(
-        tr("Адрес проверки IP", "IP check URL"),
+        tr("URL определения IP", "IP lookup URL"),
         onDismiss,
         imePadding = true,
         footer = {
@@ -230,8 +218,8 @@ internal fun IpUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String
             TextField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text("https://api.ipify.org") },
-                supportingText = { Text(tr("Ответ: JSON с полем ip или просто IP-адрес текстом", "Reply: JSON with an ip field, or a plain IP address")) },
+                placeholder = { Text("https://ipwho.is/?fields=success,ip,country_code") },
+                supportingText = { Text(tr("Для показа IP и флага выхода. Ответ: JSON с полем ip или IP-адрес текстом", "Shows exit IP and flag. Reply: JSON with an ip field or plain IP text")) },
                 singleLine = true,
                 isError = !valid,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
@@ -261,7 +249,7 @@ internal fun HwidDialog(current: String, default: String, onDismiss: () -> Unit,
     ) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
             Text(
-                tr("Новый HWID панель считает новым устройством", "The panel treats a new HWID as a new device"),
+                tr("Новый HWID провайдер подписки считает новым устройством", "The subscription provider treats a new HWID as a new device"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

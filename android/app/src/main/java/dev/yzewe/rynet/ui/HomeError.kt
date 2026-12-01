@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -108,7 +104,7 @@ internal fun ConnectError(message: String?, onRetry: () -> Unit, onServers: () -
 @Composable
 internal fun RetryActions(onRetry: () -> Unit, onServers: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(tr("Повторить", "Retry"), onRetry, haptic = Haptic.Confirm, leading = { Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(22.dp)) })
+        PillButton(tr("Повторить", "Retry"), onRetry, haptic = Haptic.Confirm, leading = { Icon(Glyph.Refresh, null, modifier = Modifier.size(22.dp)) })
         PillButton(tr("Другой сервер", "Another server"), onServers, accent = false)
     }
 }
@@ -126,7 +122,7 @@ private fun ReasonCard(reason: ErrorReason) {
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.Warning, null, tint = c.onErrorContainer, modifier = Modifier.size(20.dp))
+            Icon(Glyph.Warning, null, tint = c.onErrorContainer, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(reason.title, style = MaterialTheme.typography.titleSmall, color = c.onErrorContainer)
@@ -152,7 +148,7 @@ private fun ReasonCard(reason: ErrorReason) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(if (open) tr("Скрыть", "Hide") else tr("Подробнее", "Details"), style = MaterialTheme.typography.labelLarge, color = c.onErrorContainer)
-            Icon(Icons.Rounded.KeyboardArrowDown, null, tint = c.onErrorContainer, modifier = Modifier.size(18.dp).rotate(turn))
+            Icon(Glyph.ArrowDown, null, tint = c.onErrorContainer, modifier = Modifier.size(18.dp).rotate(turn))
         }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,17 +61,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -109,6 +99,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -146,7 +137,6 @@ import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.Section
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -172,7 +162,6 @@ fun ServersSheet(
     view: ServerView,
     errors: Map<String, String> = emptyMap(),
     waiting: (String) -> Boolean = { false },
-    grid: ServerGrid,
     info: ServerInfo,
     onPing: (List<String>?) -> Unit,
     onSelect: (Profile) -> Unit,
@@ -223,7 +212,7 @@ fun ServersSheet(
                 label = "servers"
             ) { (_, list) ->
                 ServersContent(
-                    list, selected, pings, pinging, sort, view, grid, onPing,
+                    list, selected, pings, pinging, sort, view, onPing,
                     info = info, errors = errors, onCheck = onCheck, progress = progress, waiting = waiting, onSpeed = onSpeed, edit = edit,
                     query = query, fill = searching, prefs = prefs, onStopPing = onStopPing
                 ) { p ->
@@ -244,7 +233,6 @@ fun ServersContent(
     pinging: Boolean,
     sort: ServerSort,
     view: ServerView = ServerView.Groups,
-    grid: ServerGrid = ServerGrid.Two,
     onPing: (List<String>?) -> Unit,
     info: ServerInfo = ServerInfo.Description,
     errors: Map<String, String> = emptyMap(),
@@ -267,16 +255,18 @@ fun ServersContent(
     placementAnimation: Boolean = true,
     onFound: ((List<String>?) -> Unit)? = null,
     stretch: Boolean = false,
+    connectedProfile: String? = null,
+    onDisconnect: (() -> Unit)? = null,
     onSelect: (Profile) -> Unit
 ) {
     var details by remember { mutableStateOf<Profile?>(null) }
     var balancer by remember { mutableStateOf<Profile?>(null) }
     balancer?.let { b ->
-        BalancerSheet(b, selected, pings, errors, pinging, progress, waiting, grid, info, onCheck, onSpeed, prefs, onDismiss = { balancer = null }, onSelect = onSelect)
+        BalancerSheet(b, selected, pings, errors, pinging, progress, waiting, info, onCheck, onSpeed, prefs, connectedProfile = connectedProfile, onDisconnect = onDisconnect, onDismiss = { balancer = null }, onSelect = onSelect)
     }
     val longPress = { p: Profile -> if (p.members.isNotEmpty()) balancer = p else details = p }
     details?.let { p ->
-        ServerDetails(p, pings[p.remarks], errors[p.remarks], pinging, p.remarks == selected, waiting = waiting(p.remarks), onCheck = { onCheck(p) }, onSpeed = onSpeed?.let { f -> { f(p) } }, onDismiss = { details = null }, edit = edit, prefs = prefs) {
+        ServerDetails(p, pings[p.remarks], errors[p.remarks], pinging, p.remarks == selected, waiting = waiting(p.remarks), onCheck = { onCheck(p) }, onSpeed = onSpeed?.let { f -> { f(p) } }, onDismiss = { details = null }, edit = edit, prefs = prefs, connected = p.remarks == connectedProfile, onDisconnect = onDisconnect) {
             onSelect(p)
         }
     }
@@ -305,7 +295,6 @@ fun ServersContent(
         }
     }
     val placement = if (placementAnimation) Springs.spatial<IntOffset>() else null
-    val cols = columns ?: grid.columns
     val since = rememberEnterStart()
     val nav = if (navInset) navBottom() else 0.dp
     val current = if (q.isEmpty() && !fill) profiles.byRemarks(selected) else null
@@ -323,12 +312,14 @@ fun ServersContent(
             state.scrollToItem(0)
         }
     }
+    val fabHide = remember { FabHide() }
     Column(if (fill || stretch) Modifier.fillMaxHeight() else Modifier) {
         if (pingWave) PingWave(pinging, progress)
-        Box(Modifier.weight(1f, fill = fill || stretch)) {
+        BoxWithConstraints(Modifier.weight(1f, fill = fill || stretch).then(if (pingFab) Modifier.nestedScroll(fabHide) else Modifier)) {
+            val cols = adaptiveColumns(maxWidth.value.toInt(), columns)
             LazyVerticalGrid(
                 state = state,
-                columns = GridCells.Fixed(columns ?: grid.columns),
+                columns = GridCells.Fixed(cols),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom ?: (nav + 104.dp)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -370,7 +361,7 @@ fun ServersContent(
                     }
                     itemsIndexed(pinned, key = { _, p -> "pin:" + (keys[p] ?: p.remarks) }, contentType = { _, _ -> "server" }) { j, p ->
                         ServerTile(
-                            p, pings[p.remarks], errors[p.remarks], p.remarks == selected, (columns ?: grid.columns) == 1, info,
+                            p, pings[p.remarks], errors[p.remarks], p.remarks == selected, cols == 1, info,
                             Modifier.animateItem(placementSpec = placement).enter(j / cols, since),
                             waiting = waiting(p.remarks), onLongClick = { longPress(p) }
                         ) {
@@ -391,7 +382,7 @@ fun ServersContent(
                     base += (section.items.size + cols - 1) / cols
                     itemsIndexed(section.items, key = { _, p -> keys[p] ?: p.remarks }, contentType = { _, _ -> "server" }) { j, p ->
                         ServerTile(
-                            p, pings[p.remarks], errors[p.remarks], p.remarks == selected, (columns ?: grid.columns) == 1, info,
+                            p, pings[p.remarks], errors[p.remarks], p.remarks == selected, cols == 1, info,
                             Modifier.animateItem(placementSpec = placement).then(if (q.isEmpty()) Modifier.enter(from + j / cols, since) else Modifier),
                             waiting = waiting(p.remarks), onLongClick = { longPress(p) }
                         ) {
@@ -407,7 +398,8 @@ fun ServersContent(
                     {
                         if (pinging) onStopPing() else onPing(if (q.isEmpty()) null else found.flatMap { it.items }.filter { it.supported && !it.placeholder }.map { it.remarks })
                     },
-                    Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = nav + 16.dp)
+                    Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = nav + 16.dp),
+                    hide = fabHide
                 )
             }
         }
@@ -426,7 +418,7 @@ private fun PingWave(pinging: Boolean, progress: Pair<Int, Int>) {
         exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)
     ) {
         Box(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 8.dp)) {
-            LinearWavyProgressIndicator(progress = { p }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+            LinearWavyProgressIndicator(progress = { p }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.inner)
         }
     }
 }
@@ -507,23 +499,28 @@ private fun BalancerSheet(
     pinging: Boolean,
     progress: Pair<Int, Int>,
     waiting: (String) -> Boolean,
-    grid: ServerGrid,
     info: ServerInfo,
     onCheck: (Profile) -> Unit,
     onSpeed: ((Profile) -> Unit)?,
     prefs: ServerPrefs?,
+    connectedProfile: String? = null,
+    onDisconnect: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSelect: (Profile) -> Unit
 ) {
     var close by remember { mutableLongStateOf(0L) }
     var chosen by remember { mutableStateOf<Profile?>(null) }
+    var disconnect by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<Profile?>(null) }
     val checkAll = { onCheck(b.copy(remarks = b.membersKey)) }
     LaunchedEffect(b.remarks) {
         if (!pinging && b.members.none { pings[it.remarks] != null }) checkAll()
     }
     details?.let { p ->
-        ServerDetails(p, pings[p.remarks], errors[p.remarks], pinging, p.remarks == selected, waiting = waiting(p.remarks), onCheck = { onCheck(p) }, onSpeed = onSpeed?.let { f -> { f(p) } }, onDismiss = { details = null }, prefs = prefs) {
+        ServerDetails(p, pings[p.remarks], errors[p.remarks], pinging, p.remarks == selected, waiting = waiting(p.remarks), onCheck = { onCheck(p) }, onSpeed = onSpeed?.let { f -> { f(p) } }, onDismiss = { details = null }, prefs = prefs, connected = p.remarks == connectedProfile, onDisconnect = {
+            disconnect = true
+            close++
+        }) {
             chosen = p
             close++
         }
@@ -533,7 +530,7 @@ private fun BalancerSheet(
     AppSheet(
         title = b.name,
         onDismiss = {
-            chosen?.let(onSelect)
+            if (disconnect) onDisconnect?.invoke() else chosen?.let(onSelect)
             onDismiss()
         },
         dismissRequestId = close,
@@ -552,7 +549,7 @@ private fun BalancerSheet(
                         Modifier.weight(1f),
                         accent = false,
                         enabled = !pinging,
-                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        container = MaterialTheme.colorScheme.inner,
                         leading = {
                             if (pinging) {
                                 LoadingIndicator(Modifier.size(22.dp), color = MaterialTheme.colorScheme.primary)
@@ -561,39 +558,54 @@ private fun BalancerSheet(
                             }
                         }
                     )
-                    PillButton(
-                        if (b.remarks == selected) tr("Выбран", "Selected") else tr("Подключиться", "Connect"),
-                        {
-                            chosen = b
-                            close++
-                        },
-                        Modifier.weight(1f),
-                        enabled = b.supported
-                    )
+                    if (b.remarks == connectedProfile && onDisconnect != null) {
+                        PillButton(
+                            tr("Отключиться", "Disconnect"),
+                            {
+                                disconnect = true
+                                close++
+                            },
+                            Modifier.weight(1f),
+                            accent = false
+                        )
+                    } else {
+                        PillButton(
+                            if (b.remarks == selected) tr("Выбран", "Selected") else tr("Подключиться", "Connect"),
+                            {
+                                chosen = b
+                                close++
+                            },
+                            Modifier.weight(1f),
+                            enabled = b.supported
+                        )
+                    }
                 }
             }
         }
     ) {
         Column {
             PingWave(pinging && b.members.any { waiting(it.remarks) }, progress)
-            LazyVerticalGrid(
-                state = state,
-                columns = GridCells.Fixed(grid.columns),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                b.description?.let { d ->
-                    item(key = "note", span = { GridItemSpan(maxLineSpan) }) { NoticeBlock(Glyph.Megaphone, d) }
-                }
-                val members = if (prefs == null) b.members else b.members.sortedBy { if (it.remarks in prefs.pinned) 0 else 1 }
-                itemsIndexed(members, key = { _, p -> p.remarks }) { j, p ->
-                    ServerTile(
-                        p, pings[p.remarks], errors[p.remarks], p.remarks == selected, grid == ServerGrid.One, info,
-                        Modifier.enter(j / grid.columns, since), waiting = waiting(p.remarks), onLongClick = { details = p }
-                    ) {
-                        chosen = p
-                        close++
+            BoxWithConstraints {
+                val cols = adaptiveColumns(maxWidth.value.toInt())
+                LazyVerticalGrid(
+                    state = state,
+                    columns = GridCells.Fixed(cols),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    b.description?.let { d ->
+                        item(key = "note", span = { GridItemSpan(maxLineSpan) }) { NoticeBlock(Glyph.Megaphone, d) }
+                    }
+                    val members = if (prefs == null) b.members else b.members.sortedBy { if (it.remarks in prefs.pinned) 0 else 1 }
+                    itemsIndexed(members, key = { _, p -> p.remarks }) { j, p ->
+                        ServerTile(
+                            p, pings[p.remarks], errors[p.remarks], p.remarks == selected, cols == 1, info,
+                            Modifier.enter(j / cols, since), waiting = waiting(p.remarks), onLongClick = { details = p }
+                        ) {
+                            chosen = p
+                            close++
+                        }
                     }
                 }
             }

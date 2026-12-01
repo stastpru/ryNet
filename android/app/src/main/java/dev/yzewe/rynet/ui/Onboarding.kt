@@ -24,9 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -108,7 +105,7 @@ fun OnboardingScreen(
     val ime = WindowInsets.ime
     val minBottom = 16.dp + ButtonDefaults.MediumContainerHeight + 16.dp
     val top = if (onBack != null || onSettings != null) 8.dp + 48.dp + 16.dp else 24.dp
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(bars)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.page).windowInsetsPadding(bars)) {
         BoxWithConstraints(
             Modifier.fillMaxSize().layout { measurable, c ->
                 val pad = maxOf(ime.getBottom(this) - bars.getBottom(this) + 16.dp.roundToPx(), minBottom.roundToPx()).coerceIn(0, c.maxHeight)
@@ -148,7 +145,7 @@ fun OnboardingScreen(
                             onClick = { onFixHwid?.invoke() },
                             shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.padding(top = 8.dp)
-                        ) { Text(tr("Включить HWID и повторить", "Turn on HWID and retry")) }
+                        ) { Text(tr("Передать ID устройства (HWID) и повторить", "Send device ID (HWID) and retry")) }
                     }
                 }
                 if (tvReceive != null) {
@@ -186,7 +183,7 @@ fun OnboardingScreen(
         }
         if (onSettings != null) {
             CircleIconButton(
-                Icons.Rounded.Settings,
+                Glyph.Settings,
                 tr("Настройки", "Settings"),
                 onSettings,
                 Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 8.dp).focusProperties { down = fieldFocus }

@@ -297,7 +297,7 @@ private fun Divider(alpha: Float) {
                     scaleX = 0.94f + 0.06f * alpha
                     scaleY = 20f - 19f * alpha
                 }
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(20.dp * (1f - alpha)))
+                .background(MaterialTheme.colorScheme.inner, RoundedCornerShape(20.dp * (1f - alpha)))
         )
     }
 }

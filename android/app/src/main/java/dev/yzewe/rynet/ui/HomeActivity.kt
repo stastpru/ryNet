@@ -92,7 +92,7 @@ private val pingIo = java.util.concurrent.Executors.newSingleThreadExecutor { r 
 
 open class HomeActivity : ComponentActivity() {
     private lateinit var state: UiState
-    protected open val serversOnly: Boolean get() = false
+    protected open val only: Screen? get() = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -124,9 +124,12 @@ open class HomeActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         state = UiState(this)
-        if (serversOnly) {
+        if (only == Screen.Servers) {
             state.screen = Screen.Servers
             state.shown = intent.getStringExtra(ServersActivity.EXTRA_SUB) ?: state.selection?.sub
+        } else if (only == Screen.Speed) {
+            state.screen = Screen.Speed
+            state.speedTarget = SpeedActivity.target(intent) ?: state.selection
         } else {
             state.incoming = serverLink(intent)
             state.incomingSub = subLink(intent)
@@ -147,7 +150,7 @@ open class HomeActivity : ComponentActivity() {
                         state.settings = new
                     }
                 }
-                CompositionLocalProvider(LocalNotices provides notices) { App(state, serversOnly) }
+                CompositionLocalProvider(LocalNotices provides notices) { App(state, only) }
             }
         }
     }
@@ -254,10 +257,25 @@ open class HomeActivity : ComponentActivity() {
 }
 
 class ServersActivity : HomeActivity() {
-    override val serversOnly: Boolean get() = true
+    override val only: Screen get() = Screen.Servers
 
     companion object {
         const val EXTRA_SUB = "sub"
         fun intent(ctx: Context, sub: String?): Intent = Intent(ctx, ServersActivity::class.java).putExtra(EXTRA_SUB, sub)
+    }
+}
+
+class SpeedActivity : HomeActivity() {
+    override val only: Screen get() = Screen.Speed
+
+    companion object {
+        private const val EXTRA_SUB = "sub"
+        private const val EXTRA_PROFILE = "profile"
+        fun intent(ctx: Context, target: Selection): Intent = Intent(ctx, SpeedActivity::class.java).putExtra(EXTRA_SUB, target.sub).putExtra(EXTRA_PROFILE, target.profile)
+        fun target(intent: Intent): Selection? {
+            val sub = intent.getStringExtra(EXTRA_SUB) ?: return null
+            val profile = intent.getStringExtra(EXTRA_PROFILE) ?: return null
+            return Selection(sub, profile)
+        }
     }
 }

@@ -17,10 +17,10 @@ enum class RuleKind(val key: String, private val ruTitle: String, private val en
 }
 
 enum class RuleAction(val key: String, private val ruTitle: String, private val enTitle: String, val mihomo: String) {
-    Proxy("proxy", "Прокси", "Proxy", "PROXY"),
+    Proxy("proxy", "Через VPN", "Through VPN", "PROXY"),
     Direct("direct", "Напрямую", "Direct", "DIRECT"),
     Block("block", "Блок", "Block", "REJECT"),
-    Server("server", "Сервер", "Server", "")
+    Server("server", "Через сервер", "Via server", "")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)

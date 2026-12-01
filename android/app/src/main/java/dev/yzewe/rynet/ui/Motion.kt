@@ -286,25 +286,17 @@ enum class IconMotion {
 }
 
 fun motionFor(icon: ImageVector): IconMotion? = when (icon) {
-    Glyph.Bolt, Glyph.Auto, Glyph.Power, Glyph.Heart, Glyph.Star, Glyph.Battery, Glyph.Shield, Glyph.Pin -> IconMotion.Pop
+    Glyph.Bolt, Glyph.Auto, Glyph.Power, Glyph.Heart, Glyph.Star, Glyph.Battery, Glyph.Awake, Glyph.Shield, Glyph.Pin, Glyph.Info, Glyph.Lock, Glyph.Data, Glyph.Speed, Glyph.Route, Glyph.Smartphone, Glyph.Remote -> IconMotion.Pop
 
     Glyph.Down, Glyph.Download -> IconMotion.Drop
 
-    Glyph.Up, Glyph.Upload -> IconMotion.Lift
+    Glyph.Up, Glyph.Upload, Glyph.Send -> IconMotion.Lift
 
-    Glyph.Swap, Glyph.Timer, Glyph.Sort, Glyph.Palette -> IconMotion.Turn
+    Glyph.Swap, Glyph.Timer, Glyph.Sort, Glyph.Palette, Glyph.Refresh, Glyph.Settings -> IconMotion.Turn
 
-    Glyph.Globe, Glyph.Link, Glyph.Route, Glyph.Smartphone, Glyph.IpCheck -> IconMotion.Flip
+    Glyph.Megaphone, Glyph.Block, Glyph.TimerOff, Glyph.Ping, Glyph.Bell, Glyph.Tower -> IconMotion.Shake
 
-    Glyph.Megaphone, Glyph.Block, Glyph.TimerOff, Glyph.Ping -> IconMotion.Shake
-
-    else -> when (icon.name) {
-        "Rounded.Notifications", "Rounded.NotificationsActive" -> IconMotion.Shake
-        "Rounded.Refresh", "Rounded.Settings", "Rounded.Sync" -> IconMotion.Turn
-        "Rounded.Favorite", "Rounded.Info" -> IconMotion.Pop
-        "AutoMirrored.Rounded.Send" -> IconMotion.Lift
-        else -> null
-    }
+    else -> null
 }
 
 fun Modifier.iconMotion(source: InteractionSource, motion: IconMotion?): Modifier = composed {

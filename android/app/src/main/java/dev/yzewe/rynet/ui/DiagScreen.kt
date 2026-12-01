@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -143,12 +140,12 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
                     Item(
                         Glyph.Upload,
                         MaterialShapes.Gem,
-                        tr("Отправлять разработчику", "Send to the developer"),
+                        tr("Отправка логов", "Send logs"),
                         sentAt.takeIf { settings.sendLogs && it > 0 }?.let { tr("отправлено ", "sent ") + time(it) },
                         settings.sendLogs
                     ) { if (settings.sendLogs) onChange(settings.sendingLogs(false)) else confirmSend = true },
                     Item(
-                        Icons.Rounded.Share,
+                        Glyph.Share,
                         MaterialShapes.Cookie9Sided,
                         tr("Поделиться журналом", "Share log"),
                         null,
@@ -158,7 +155,7 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
                         onClick = ::share
                     ),
                     Item(
-                        Icons.Rounded.Delete,
+                        Glyph.Delete,
                         MaterialShapes.Cookie7Sided,
                         tr("Очистить журнал", "Clear log"),
                         null,
@@ -228,7 +225,7 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
         if (tail.isNotEmpty()) {
             item {
                 Header(tr("Журнал", "Log"))
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.card, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         tail.joinToString("\n") { it.substringAfter('T').replace(Regex("^(\\d\\d:\\d\\d:\\d\\d)\\.\\d+Z"), "$1") },
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),

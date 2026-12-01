@@ -53,17 +53,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -159,7 +148,6 @@ import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
 import dev.yzewe.rynet.data.RoutingMode
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -189,7 +177,7 @@ fun RulesTextScreen(initial: String, onSave: (String) -> Unit, onBack: () -> Uni
     var note by rememberSaveable { mutableStateOf<String?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Scaffold(containerColor = MaterialTheme.colorScheme.surface, topBar = { PageTopBar(tr("Дополнительно", "Advanced"), true, onBack) }) { pad ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.page, topBar = { PageTopBar(tr("Свои правила", "Custom rules"), true, onBack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().padding(16.dp)) {
             androidx.compose.material3.OutlinedButton(
                 onClick = {

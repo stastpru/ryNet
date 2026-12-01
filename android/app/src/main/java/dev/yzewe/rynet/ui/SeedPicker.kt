@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -101,7 +99,7 @@ internal fun SeedSwatches(settings: Settings, onChange: (Settings) -> Unit) {
                 onChange(settings.copy(wallpaperColors = false, seedColor = seed))
             }
         }
-        Swatch(customColors, custom != null, tr("Свой цвет", "Custom color"), badge = if (custom != null) Icons.Rounded.Edit else Glyph.Palette) {
+        Swatch(customColors, custom != null, tr("Свой цвет", "Custom color"), badge = if (custom != null) Glyph.Edit else Glyph.Palette) {
             picking = true
         }
     }
@@ -152,7 +150,7 @@ private fun Swatch(colors: Triple<Color, Color, Color>?, selected: Boolean, labe
         contentAlignment = Alignment.Center
     ) {
         if (badge != null) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(c.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(22.dp).clip(CircleShape).background(c.card), contentAlignment = Alignment.Center) {
                 Icon(badge, null, tint = c.onSurface, modifier = Modifier.size(14.dp))
             }
         }

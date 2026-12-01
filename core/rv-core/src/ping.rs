@@ -141,6 +141,13 @@ async fn ping_outbound(
     let chained = ob.stream.sockopt.dialer_proxy.as_deref().is_some_and(|d| d != crate::tune::FRAGMENT);
     let mode = match mode {
         Mode::Icmp | Mode::Tcp if chained => Mode::Proxy,
+        Mode::Tcp if matches!(ob.kind, rv_config::OutboundKind::Hysteria2(_)) => {
+            if rv_net::icmp_allowed() {
+                Mode::Icmp
+            } else {
+                Mode::Proxy
+            }
+        }
         Mode::Icmp if !rv_net::icmp_allowed() => match ob.kind {
             rv_config::OutboundKind::Hysteria2(_) => Mode::Proxy,
             _ => Mode::Tcp,

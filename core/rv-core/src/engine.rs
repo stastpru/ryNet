@@ -137,6 +137,8 @@ pub fn quiet() -> bool {
     QUIET.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+pub const OUTSIDE_APP: &str = "\u{1}outside";
+
 #[derive(Clone, Default)]
 pub struct Options {
     pub user_rules: String,
@@ -1436,6 +1438,11 @@ impl Engine {
         if self.ipv4_only && dst.is_ipv6() {
             return Err(io::Error::new(io::ErrorKind::PermissionDenied, "IPv6 is disabled").into());
         }
+        let process = self.process(true, src, dst);
+        if process.as_deref() == Some(OUTSIDE_APP) {
+            tracing::debug!(target: "rv::conn", "drop tcp {dst}: app outside the vpn");
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "app outside the vpn").into());
+        }
         let t0 = Instant::now();
         let mut first = vec![0u8; 16 * 1024 + 5];
         let sniff_until = tokio::time::Instant::now() + Duration::from_millis(500);
@@ -1461,7 +1468,6 @@ impl Engine {
             return Err(Error::Io(io::Error::other(format!("fakedns: unknown address {dst}"))));
         }
         let domain = fake_name.or(sniffed.domain);
-        let process = self.process(true, src, dst);
         let ctx = RouteCtx {
             domain: domain.as_deref(),
             ip: (!fake).then(|| dst.ip()),
@@ -1734,6 +1740,9 @@ impl Engine {
         let fake = self.is_fake(dst.ip());
         let name = fake.then(|| crate::dns::fake::name_for(dst.ip())).flatten();
         let process = self.udp_process(src, dst);
+        if process.as_deref() == Some(OUTSIDE_APP) {
+            return None;
+        }
         let mut ctx = udp_ctx(dst, fake, process.as_deref());
         ctx.domain = name.as_deref();
         let class = match self.route(&ctx) {
@@ -1782,6 +1791,10 @@ impl Engine {
             return Err(io::Error::new(io::ErrorKind::PermissionDenied, "IPv6 is disabled").into());
         }
         let process = self.udp_process(src, dst);
+        if process.as_deref() == Some(OUTSIDE_APP) {
+            tracing::debug!(target: "rv::conn", "drop udp {dst}: app outside the vpn");
+            return Ok(());
+        }
         if self.is_fake(dst.ip()) {
             return self.udp_fake(first, rx, reply, process.as_deref(), src).await;
         }

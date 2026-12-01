@@ -53,8 +53,8 @@ object Countries {
         val known = load(ctx, sub, endpoints(profiles))
         if (known.isEmpty()) return profiles
         return profiles.map { p ->
-            val members = p.members.takeIf { it.isNotEmpty() }?.map { m -> known[m.remarks]?.let { m.copy(flag = flag(it)) } ?: m }
-            val own = known[p.remarks]?.let(::flag)
+            val members = p.members.takeIf { it.isNotEmpty() }?.map { m -> known[m.remarks]?.let(::flag)?.takeIf { it.isNotEmpty() }?.let { m.copy(flag = it) } ?: m }
+            val own = known[p.remarks]?.let(::flag)?.takeIf { it.isNotEmpty() }
             if (own == null && members == null) p else p.copy(flag = own ?: p.flag, members = members ?: p.members)
         }
     }

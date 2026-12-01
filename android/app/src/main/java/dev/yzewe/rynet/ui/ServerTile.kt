@@ -60,17 +60,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -108,6 +97,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -146,7 +136,6 @@ import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.Section
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -176,7 +165,7 @@ internal fun ServerTile(
 ) {
     val view = LocalView.current
     val src = remember { MutableInteractionSource() }
-    val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, Springs.effects(), label = "tile")
+    val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.card, Springs.effects(), label = "tile")
     val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val shape = if (wide) MaterialTheme.shapes.largeIncreased else MaterialTheme.shapes.large
     val height = if (wide) 60.dp else 52.dp
@@ -206,7 +195,7 @@ internal fun ServerTile(
         FlagIcon(p.flag, Modifier.padding(8.dp).size(width = if (wide) 58.67.dp else 48.dp, height = if (wide) 44.dp else 36.dp), if (wide) MaterialTheme.shapes.medium else MaterialTheme.shapes.small)
         Spacer(Modifier.width(if (wide) 6.dp else 2.dp))
         Column(Modifier.weight(1f).padding(end = if (wide) 16.dp else 10.dp, top = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(p.name, color = content, style = if (wide) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            Text(p.name, color = content, style = if (wide) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val dim = if (selected) content.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
             val small = if (wide) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
             val broken = ping == Pings.FAILED && error != null
@@ -216,7 +205,7 @@ internal fun ServerTile(
                         broken -> Sub(error.orEmpty().substringBefore(':').substringBefore(" — "), if (selected) content else MaterialTheme.colorScheme.error, small)
                         !p.supported -> Sub(listOf(shortKind(p.kind), tr("не поддерживается", "not supported")).filter { it.isNotEmpty() }.joinToString(" · "), dim, small)
                         info == ServerInfo.Description -> Sub(p.description ?: tileKind(p, wide), dim, small)
-                        info == ServerInfo.Protocol -> Sub(tileKind(p, wide), dim, small)
+                        else -> Sub(tileKind(p, wide), dim, small)
                     }
                 }
                 if (p.supported && waiting) {
@@ -228,6 +217,15 @@ internal fun ServerTile(
                 }
             }
         }
+    }
+}
+
+internal fun adaptiveColumns(widthDp: Int, fixed: Int? = null): Int {
+    if (fixed != null) return if (widthDp < 360) 1 else fixed
+    return when {
+        widthDp < 360 -> 1
+        widthDp >= 600 -> 3
+        else -> 2
     }
 }
 
@@ -257,7 +255,7 @@ fun PingText(ms: Int, style: TextStyle, on: Color? = null, short: Boolean = fals
     }
     if (ms == Pings.FAILED) {
         val d = with(LocalDensity.current) { style.fontSize.toDp() }
-        Icon(Icons.Rounded.Close, tr("Не работает", "Not working"), tint = color, modifier = Modifier.size(d + 4.dp))
+        Icon(Glyph.Close, tr("Не работает", "Not working"), tint = color, modifier = Modifier.size(d + 4.dp))
         return
     }
     val text = when {
@@ -270,10 +268,11 @@ fun PingText(ms: Int, style: TextStyle, on: Color? = null, short: Boolean = fals
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PingFab(progress: Float?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PingFab(progress: Float?, onClick: () -> Unit, modifier: Modifier = Modifier, hide: FabHide? = null) {
     val c = MaterialTheme.colorScheme
     val view = androidx.compose.ui.platform.LocalView.current
     val pinging = progress != null
+    val away by animateFloatAsState(if (hide == null || hide.shown || pinging) 0f else 1f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabAway")
     val round by animateFloatAsState(if (pinging) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabRound")
     val ring by animateFloatAsState(if (pinging) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "pingRing")
     val shown by animateFloatAsState(progress ?: 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "pingProgress")
@@ -284,7 +283,10 @@ fun PingFab(progress: Float?, onClick: () -> Unit, modifier: Modifier = Modifier
             view.haptic(if (pinging) Haptic.ToggleOff else Haptic.ToggleOn)
             onClick()
         },
-        modifier = modifier.size(side),
+        modifier = modifier.graphicsLayer {
+            translationY = away * (side + 32.dp).toPx()
+            alpha = 1f - away
+        }.size(side),
         shape = shape,
         color = c.primaryContainer,
         contentColor = c.onPrimaryContainer
@@ -308,12 +310,22 @@ fun PingFab(progress: Float?, onClick: () -> Unit, modifier: Modifier = Modifier
                 transitionSpec = { (fadeIn(tween(160, 60)) + androidx.compose.animation.scaleIn(pop, 0.4f)) togetherWith (fadeOut(tween(90)) + androidx.compose.animation.scaleOut(tween(120), 0.4f)) },
                 label = "fabIcon"
             ) { on ->
-                Icon(
+                FilledIcon(
                     if (on) Glyph.Stop else Glyph.Bolt,
                     if (on) tr("Остановить проверку", "Stop checking") else tr("Проверить пинг", "Check ping"),
+                    LocalContentColor.current,
                     Modifier.size(if (on) 18.dp else 24.dp)
                 )
             }
         }
+    }
+}
+
+class FabHide : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    var shown by androidx.compose.runtime.mutableStateOf(true)
+
+    override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+        if (available.y < -4f) shown = false else if (available.y > 4f) shown = true
+        return androidx.compose.ui.geometry.Offset.Zero
     }
 }

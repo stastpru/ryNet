@@ -110,7 +110,7 @@ object RuleCover {
             RoutingMode.Smart -> mode.forEach { out += CoverSource(it, tr("режим Умный", "Smart mode")) }
 
             RoutingMode.Subscription -> if (out.isEmpty() && settings.userRules.isBlank()) {
-                subscription.forEach { out += CoverSource(it, tr("режим Подписка", "Subscription mode")) }
+                subscription.forEach { out += CoverSource(it, tr("режим «Из подписки»", "\"From subscription\" mode")) }
             }
 
             else -> {}

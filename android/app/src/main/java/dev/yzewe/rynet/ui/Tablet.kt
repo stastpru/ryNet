@@ -17,9 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,15 +54,15 @@ internal fun SearchField(
     value: String,
     onChange: (String) -> Unit,
     modifier: Modifier,
-    hint: String = tr("Поиск: страна или протокол", "Search: country or protocol")
+    hint: String = tr("Страна, город или протокол", "Country, city or protocol")
 ) {
     val c = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     Row(
-        modifier.height(56.dp).clip(CircleShape).background(c.surfaceContainerHighest).padding(start = 16.dp, end = 4.dp),
+        modifier.height(56.dp).clip(CircleShape).background(c.inner).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.Search, null, tint = c.onSurfaceVariant)
+        Icon(Glyph.Search, null, tint = c.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1)
@@ -82,7 +79,7 @@ internal fun SearchField(
         }
         if (value.isNotEmpty()) {
             IconButton(onClick = { onChange("") }) {
-                Icon(Icons.Rounded.Close, tr("Очистить", "Clear"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(Glyph.Close, tr("Очистить", "Clear"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         } else {
             Spacer(Modifier.width(12.dp))

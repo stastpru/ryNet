@@ -27,9 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -50,6 +47,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -104,10 +102,12 @@ fun SpeedScreen(profile: Profile?, onStart: () -> Unit, onCancel: () -> Unit, on
         actions = {
             if (history.isNotEmpty() && !run.running) {
                 CircleIconButton(
-                    Icons.Rounded.Delete,
+                    Glyph.Delete,
                     tr("Очистить историю", "Clear history"),
                     { confirmClear = true },
-                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    size = 48.dp,
+                    raised = true,
+                    container = MaterialTheme.colorScheme.card,
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -138,7 +138,7 @@ fun SpeedScreen(profile: Profile?, onStart: () -> Unit, onCancel: () -> Unit, on
                     )
                 }
                 AnimatedVisibility(run.phase == SpeedRun.Phase.Error, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                    NoticeBlock(Icons.Rounded.Close, run.error.orEmpty(), error = true)
+                    NoticeBlock(Glyph.Close, run.error.orEmpty(), error = true)
                 }
                 if (history.isNotEmpty()) {
                     Column {
@@ -180,14 +180,14 @@ private fun Hero(run: SpeedRun, profile: Profile?, onStart: () -> Unit, onCancel
             }
             val target = run.server ?: run.result?.let { listOf(it.sponsor, it.target).filter { s -> s.isNotBlank() }.joinToString(" · ") }
             AnimatedVisibility(target != null || run.phase == SpeedRun.Phase.Servers, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inner, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Glyph.Globe, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(tr("Сервер Ookla", "Ookla server"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                target ?: tr("Ищу ближайший к выходу VPN…", "Finding one near the VPN exit…"),
+                                target ?: tr("Поиск сервера рядом с выходом VPN…", "Finding a server near the VPN exit…"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
@@ -197,13 +197,14 @@ private fun Hero(run: SpeedRun, profile: Profile?, onStart: () -> Unit, onCancel
                     }
                 }
             }
-            Box(Modifier.size(248.dp), contentAlignment = Alignment.Center) {
+            val gauge = (LocalConfiguration.current.screenHeightDp * 0.30f).dp.coerceIn(192.dp, 248.dp)
+            Box(Modifier.size(gauge), contentAlignment = Alignment.Center) {
                 val stroke = with(density) { Stroke(6.dp.toPx(), cap = StrokeCap.Round) }
                 CircularWavyProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.size(248.dp),
+                    modifier = Modifier.size(gauge),
                     color = color,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    trackColor = MaterialTheme.colorScheme.inner,
                     stroke = stroke,
                     trackStroke = stroke,
                     amplitude = { if (run.running) 0.6f else 0f },
@@ -219,13 +220,13 @@ private fun Hero(run: SpeedRun, profile: Profile?, onStart: () -> Unit, onCancel
                         onCancel,
                         Modifier.fillMaxWidth(),
                         accent = false,
-                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        leading = { Icon(Icons.Rounded.Close, null, Modifier.size(22.dp)) }
+                        container = MaterialTheme.colorScheme.inner,
+                        leading = { Icon(Glyph.Close, null, Modifier.size(22.dp)) }
                     )
                 } else {
                     val again = run.phase == SpeedRun.Phase.Done || run.phase == SpeedRun.Phase.Error
                     PillButton(
-                        if (again) tr("Ещё раз", "Again") else tr("Начать", "Start"),
+                        if (again) tr("Повторить", "Retry") else tr("Начать", "Start"),
                         onStart,
                         Modifier.fillMaxWidth(),
                         enabled = profile?.supported == true,
@@ -244,8 +245,8 @@ private fun Center(run: SpeedRun, speed: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             when (run.phase) {
-                SpeedRun.Phase.Servers -> tr("Ищу сервер", "Finding server")
-                SpeedRun.Phase.Ping -> tr("Задержка", "Latency")
+                SpeedRun.Phase.Servers -> tr("Поиск сервера", "Finding server")
+                SpeedRun.Phase.Ping -> tr("Пинг", "Ping")
                 SpeedRun.Phase.Download, SpeedRun.Phase.Done -> tr("Загрузка", "Download")
                 SpeedRun.Phase.Upload -> tr("Отдача", "Upload")
                 else -> "Ookla"
@@ -294,8 +295,8 @@ private fun Tile(
     modifier: Modifier
 ) {
     val c = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (active) c.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, label = "tile")
-    val fg = if (active) c.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val bg by animateColorAsState(if (active) c.secondaryContainer else MaterialTheme.colorScheme.card, label = "tile")
+    val fg = if (active) c.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     Surface(shape = outline, color = bg, modifier = modifier) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ShapeIcon(icon, shape, if (active) c.primary else c.primaryContainer, if (active) c.onPrimary else c.onPrimaryContainer, size = 32.dp)
@@ -322,7 +323,7 @@ private fun Tile(
 @Composable
 private fun HistoryRow(h: SpeedResult, shape: Shape) {
     val ctx = LocalContext.current
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = shape, color = MaterialTheme.colorScheme.card, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             FlagIcon(h.flag, Modifier.size(width = 36.dp, height = 27.dp), MaterialTheme.shapes.small)
             Spacer(Modifier.width(14.dp))

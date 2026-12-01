@@ -40,11 +40,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -98,7 +93,7 @@ private fun minutesLeft(next: Long, now: Long): String {
 fun autoStatus(state: AutoState?, now: Long, live: Boolean): String? {
     val st = state ?: return null
     return when {
-        st.running -> tr("подбираю сервер", "picking a server")
+        st.running -> tr("подбор сервера…", "picking a server")
         st.at == 0L -> null
         st.mode == NetMode.Whitelist -> tr("белые списки", "whitelists") + (if (live && st.next > 0) tr(" · проверка ", " · check ") + minutesLeft(st.next, now) else "")
         st.mode == NetMode.Offline -> tr("напрямую ничего не открывается", "nothing opens directly")
@@ -109,7 +104,7 @@ fun autoStatus(state: AutoState?, now: Long, live: Boolean): String? {
 @Composable
 fun AutoCard(on: Boolean, servers: Int, status: String?, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (on) c.secondaryContainer else c.surfaceContainerHigh, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "autoCard")
+    val bg by animateColorAsState(if (on) c.secondaryContainer else c.card, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "autoCard")
     val content = if (on) c.onSecondaryContainer else c.onSurface
     val muted = if (on) content.copy(alpha = 0.72f) else c.onSurfaceVariant
     val src = remember { MutableInteractionSource() }
@@ -136,7 +131,7 @@ fun AutoCard(on: Boolean, servers: Int, status: String?, onPick: () -> Unit, mod
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.fastSpatialSpec(), 0.6f)
         ) {
             Box(Modifier.size(28.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Check, null, tint = c.onPrimary, modifier = Modifier.size(18.dp))
+                Icon(Glyph.Check, null, tint = c.onPrimary, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -155,20 +150,20 @@ fun AutoWhySheet(state: AutoState?, current: dev.yzewe.rynet.data.Selection?, on
         animateHeight = true,
         footer = {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircleIconButton(Glyph.Auto, tr("Настройки автовыбора", "Auto select settings"), onSettings, size = 56.dp, container = c.surfaceContainerHighest)
+                CircleIconButton(Glyph.Auto, tr("Настройки автовыбора", "Auto select settings"), onSettings, size = 56.dp, container = c.inner)
                 PillButton(
-                    if (st.running) tr("Проверяю", "Checking") else tr("Проверить сейчас", "Check now"),
+                    if (st.running) tr("Проверка…", "Checking…") else tr("Проверить сейчас", "Check now"),
                     onCheck,
                     Modifier.weight(1f),
                     enabled = !st.running,
                     accent = false,
-                    container = c.surfaceContainerHighest,
+                    container = c.inner,
                     contentColor = c.onSurface,
                     leading = {
                         if (st.running) {
                             LoadingIndicator(Modifier.size(20.dp), color = c.primary)
                         } else {
-                            Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(20.dp))
+                            Icon(Glyph.Refresh, null, modifier = Modifier.size(20.dp))
                         }
                     }
                 )
@@ -192,7 +187,7 @@ fun AutoWhySheet(state: AutoState?, current: dev.yzewe.rynet.data.Selection?, on
 @Composable
 private fun NetCard(st: AutoState) {
     val c = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainer).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 tr("Сеть", "Network") + st.network.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
@@ -217,11 +212,11 @@ private fun NetCard(st: AutoState) {
             Spacer(Modifier.height(4.dp))
             st.probes.forEach { p ->
                 Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (p.ok) Icons.Rounded.Check else Icons.Rounded.Close, null, tint = if (p.ok) c.primary else c.error, modifier = Modifier.size(20.dp))
+                    Icon(if (p.ok) Glyph.Check else Glyph.Close, null, tint = if (p.ok) c.primary else c.error, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(p.host, style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (p.ok) tr("${p.ms} мс", "${p.ms} ms") else tr("не открывается", "doesn't open"),
+                        if (p.ok) tr("${p.ms} мс", "${p.ms} ms") else tr("недоступен", "unreachable"),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (p.ok) c.onSurfaceVariant else c.error
                     )
@@ -229,7 +224,7 @@ private fun NetCard(st: AutoState) {
             }
         } else if (st.at == 0L) {
             Spacer(Modifier.height(6.dp))
-            Text(tr("Ещё не проверял", "Not checked yet"), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Text(tr("Проверка ещё не запускалась", "Not checked yet"), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
         }
     }
 }
@@ -239,7 +234,7 @@ private fun CandidateRow(x: Candidate, best: Boolean, shape: androidx.compose.ui
     val c = MaterialTheme.colorScheme
     val off = !x.ok || !x.pool
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(if (best) c.secondaryContainer else c.surfaceContainer).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(if (best) c.secondaryContainer else c.card).clickable(onClick = onClick)
             .alpha(if (off) 0.6f else 1f).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -250,7 +245,7 @@ private fun CandidateRow(x: Candidate, best: Boolean, shape: androidx.compose.ui
             Text(
                 listOf(
                     x.subTitle,
-                    if (x.learned) tr("проходит при БС", "passes whitelists") else ""
+                    if (x.learned) tr("при ограничениях", "under restrictions") else ""
                 ).filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.onSurfaceVariant,
@@ -259,12 +254,12 @@ private fun CandidateRow(x: Candidate, best: Boolean, shape: androidx.compose.ui
             )
         }
         val badge = when {
-            !x.ok -> tr("не проходит", "fails") to true
+            !x.ok -> tr("не отвечает", "not responding") to true
             else -> null
         }
         badge?.let { (t, bad) ->
             Spacer(Modifier.width(8.dp))
-            Chip(t, container = if (bad) c.errorContainer else c.surfaceContainerHighest, content = if (bad) c.onErrorContainer else c.onSurfaceVariant)
+            Chip(t, container = if (bad) c.errorContainer else c.inner, content = if (bad) c.onErrorContainer else c.onSurfaceVariant)
         }
         if (x.ok) {
             Spacer(Modifier.width(10.dp))
@@ -294,7 +289,7 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     val on = settings.autoFeature
     Group(
         listOf(
-            Item(Glyph.Auto, MaterialShapes.Cookie9Sided, tr("Умный автовыбор", "Smart auto select"), tr("Сам выбирает рабочий быстрый сервер", "Picks a working, fast server for you"), on) {
+            Item(Glyph.Auto, MaterialShapes.Cookie9Sided, tr("Умный автовыбор", "Smart auto select"), tr("Автоматически подбирает рабочий и быстрый сервер", "Automatically picks a working, fast server"), on) {
                 onChange(settings.copy(autoFeature = !on, autoSelect = !on))
             }
         )
@@ -312,8 +307,8 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     }
     Group(
         listOf(
-            Item(Icons.Rounded.Close, MaterialShapes.Pill, tr("Не брать", "Never use"), if (skipped == 0) tr("Серверы, которые автовыбор пропускает", "Servers auto select skips") else plural(skipped, "сервер", "сервера", "серверов", "server"), enabled = on) { skipSheet = true },
-            Item(Glyph.Pin, MaterialShapes.Cookie7Sided, tr("Закреплённые первыми", "Pinned first"), tr("Закреплённые серверы выбираются чаще", "Pinned servers are picked more often"), settings.autoPins, enabled = on) {
+            Item(Glyph.Block, MaterialShapes.Pill, tr("Исключённые серверы", "Excluded servers"), if (skipped == 0) tr("Серверы, которые автовыбор не использует", "Servers auto select skips") else plural(skipped, "сервер", "сервера", "серверов", "server"), enabled = on) { skipSheet = true },
+            Item(Glyph.Pin, MaterialShapes.Cookie7Sided, tr("Приоритет закреплённым", "Pinned priority"), tr("Закреплённые серверы проверяются в первую очередь", "Pinned servers are checked first"), settings.autoPins, enabled = on) {
                 onChange(settings.copy(autoPins = !settings.autoPins))
             }
         )
@@ -327,7 +322,7 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
             when (it) {
                 WhitelistMode.Auto -> tr("Определять по тому, какие сайты открываются\u00A0напрямую", "Detect by which sites open directly")
                 WhitelistMode.Always -> tr("Считать, что белые списки включены всегда", "Always assume whitelists are on")
-                WhitelistMode.Never -> tr("Считать интернет всегда обычным", "Always assume open internet")
+                WhitelistMode.Never -> tr("Считать сеть всегда открытой", "Always assume an open network")
             }
         },
         enabled = on
@@ -337,8 +332,8 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
             Item(
                 Glyph.Flag,
                 MaterialShapes.Cookie7Sided,
-                tr("Для белых списков", "For whitelists"),
-                listOfNotNull(tr("Проверяются первыми", "Tried first"), wlSummary(settings)).joinToString("\n"),
+                tr("Резерв для белых списков", "Whitelist fallback"),
+                listOfNotNull(tr("Проверяются первыми при ограничениях", "Checked first under restrictions"), wlSummary(settings)).joinToString("\n"),
                 enabled = on
             ) { wlSheet = true }
         ) + if (settings.autoWhitelist == WhitelistMode.Auto) {
@@ -346,15 +341,15 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
                 Item(
                     Glyph.Home,
                     MaterialShapes.Clover4Leaf,
-                    tr("Свои сайты", "Home sites"),
-                    tr("Открыты и при белых списках", "Open even under whitelists") + "\n" + AutoSelect.hosts(settings.autoHome).joinToString(", "),
+                    tr("Доступные сайты", "Reachable sites"),
+                    tr("Открываются напрямую при белых списках", "Open directly under whitelists") + "\n" + AutoSelect.hosts(settings.autoHome).joinToString(", "),
                     enabled = on
                 ) { hosts = true },
                 Item(
                     Glyph.Globe,
                     MaterialShapes.Cookie6Sided,
                     tr("Зарубежные сайты", "Foreign sites"),
-                    tr("Закрыты при белых списках", "Blocked under whitelists") + "\n" + AutoSelect.hosts(settings.autoFree).joinToString(", "),
+                    tr("Блокируются при белых списках", "Blocked under whitelists") + "\n" + AutoSelect.hosts(settings.autoFree).joinToString(", "),
                     enabled = on
                 ) { hosts = false }
             )
@@ -363,10 +358,10 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
         }
     )
     ChoiceBlock(
-        tr("Проверять", "Check"),
+        tr("Интервал проверки", "Check interval"),
         AUTO_INTERVALS,
         settings.autoInterval.takeIf { it in AUTO_INTERVALS } ?: 15,
-        { if (it == 0) tr("При сбое", "On failure") else tr("$it мин", "$it min") },
+        { if (it == 0) tr("Только при сбое", "On failure only") else tr("$it мин", "$it min") },
         enabled = on
     ) { onChange(settings.copy(autoInterval = it)) }
     ChoiceBlock(
@@ -378,9 +373,9 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     ) { onChange(settings.copy(autoMargin = it)) }
     Group(
         listOf(
-            Item(Glyph.Speed, MaterialShapes.Gem, tr("Учитывать скорость", "Count speed"), tr("При равном пинге берёт более быстрый", "With equal ping, takes the faster one"), settings.autoSpeed, enabled = on) { onChange(settings.copy(autoSpeed = !settings.autoSpeed)) },
-            Item(Glyph.Data, MaterialShapes.Burst, tr("Беречь мобильный трафик", "Save mobile data"), tr("В мобильной сети проверок меньше", "Fewer checks on mobile data"), settings.autoSaveData, enabled = on) { onChange(settings.copy(autoSaveData = !settings.autoSaveData)) },
-            Item(Icons.Rounded.Notifications, MaterialShapes.Cookie7Sided, tr("Сообщать о смене", "Notify on switch"), tr("Уведомление, когда автовыбор переключил сервер", "A notification when auto select switches the server"), settings.autoNotify, enabled = on) { onChange(settings.copy(autoNotify = !settings.autoNotify)) }
+            Item(Glyph.Speed, MaterialShapes.Gem, tr("Учитывать скорость", "Count speed"), tr("При близком пинге выбирает более быстрый", "With similar ping, picks the faster one"), settings.autoSpeed, enabled = on) { onChange(settings.copy(autoSpeed = !settings.autoSpeed)) },
+            Item(Glyph.Tower, MaterialShapes.Burst, tr("Экономить мобильный трафик", "Save mobile data"), tr("Реже проверять серверы в мобильной сети", "Check servers less often on mobile data"), settings.autoSaveData, enabled = on) { onChange(settings.copy(autoSaveData = !settings.autoSaveData)) },
+            Item(Glyph.Bell, MaterialShapes.Cookie7Sided, tr("Сообщать о смене", "Notify on switch"), tr("Уведомление, когда автовыбор переключил сервер", "A notification when auto select switches the server"), settings.autoNotify, enabled = on) { onChange(settings.copy(autoNotify = !settings.autoNotify)) }
         )
     )
     val choice = transports + settings.autoTransports.filter { it !in transports }
@@ -399,7 +394,7 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     if (wlSheet) AutoWlSheet(settings, onChange) { wlSheet = false }
     hosts?.let { home ->
         HostsDialog(
-            if (home) tr("Свои сайты", "Home sites") else tr("Зарубежные сайты", "Foreign sites"),
+            if (home) tr("Доступные сайты", "Reachable sites") else tr("Зарубежные сайты", "Foreign sites"),
             if (home) settings.autoHome else settings.autoFree,
             if (home) Settings.AUTO_HOME else Settings.AUTO_FREE,
             onDismiss = { hosts = null }
@@ -426,9 +421,9 @@ internal fun ToggleChip(text: String, on: Boolean, enabled: Boolean = true, smal
         if (on) {
             c.secondaryContainer
         } else if (small) {
-            c.surfaceContainerHigh
+            c.card
         } else {
-            c.surfaceContainerHighest
+            c.inner
         },
         MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "chip"
@@ -444,7 +439,7 @@ internal fun ToggleChip(text: String, on: Boolean, enabled: Boolean = true, smal
             on,
             enter = expandHorizontally(Springs.spatial()) + scaleIn(Springs.bouncy(), 0.4f) + fadeIn(Springs.effects()),
             exit = shrinkHorizontally(Springs.spatial()) + scaleOut(targetScale = 0.4f) + fadeOut(Springs.effects())
-        ) { Icon(Icons.Rounded.Check, null, tint = c.onSecondaryContainer, modifier = Modifier.padding(end = 6.dp).size(18.dp)) }
+        ) { Icon(Glyph.Check, null, tint = c.onSecondaryContainer, modifier = Modifier.padding(end = 6.dp).size(18.dp)) }
         Text(text, style = MaterialTheme.typography.labelLarge, color = if (on) c.onSecondaryContainer else c.onSurfaceVariant, maxLines = 1)
     }
 }
@@ -470,11 +465,12 @@ private fun AutoSkipSheet(settings: Settings, onChange: (Settings) -> Unit, onDi
     val list = rememberLazyListState()
     var close by remember { mutableLongStateOf(0L) }
     AppSheet(
-        title = tr("Не брать", "Never use"),
+        title = tr("Исключённые серверы", "Excluded servers"),
         onDismiss = onDismiss,
         topDivider = list.canScrollBackward,
         dismissRequestId = close,
-        fillMaxHeight = true
+        fillMaxHeight = groups != null,
+        animateHeight = true
     ) {
         val g = groups
         if (g == null) {
@@ -508,7 +504,7 @@ private fun AutoSkipSheet(settings: Settings, onChange: (Settings) -> Unit, onDi
                 itemsIndexed(servers, key = { _, p -> sub.id + "\u001f" + p.remarks }) { i, p ->
                     val skip = p.remarks in current.autoSkipped(sub.id)
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Segments.shape(i, servers.size)).background(c.surfaceContainerHigh)
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Segments.shape(i, servers.size)).background(c.card)
                             .clickable {
                                 current = current.autoSkip(sub.id, p.remarks, !skip)
                                 onChange(current)
@@ -519,7 +515,7 @@ private fun AutoSkipSheet(settings: Settings, onChange: (Settings) -> Unit, onDi
                         FlagIcon(p.flag, Modifier.size(width = 36.dp, height = 27.dp), MaterialTheme.shapes.small)
                         Spacer(Modifier.width(12.dp))
                         Text(p.name, style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (AutoSelect.sig(p) in passed) Chip(tr("проходит при БС", "passes whitelists"), container = c.tertiaryContainer, content = c.onTertiaryContainer)
+                        if (AutoSelect.sig(p) in passed) Chip(tr("при ограничениях", "under restrictions"), container = c.tertiaryContainer, content = c.onTertiaryContainer)
                         Checkbox(checked = skip, onCheckedChange = null, modifier = Modifier.padding(horizontal = 12.dp))
                     }
                 }
@@ -550,7 +546,7 @@ private fun AutoWlSheet(settings: Settings, onChange: (Settings) -> Unit, onDism
     }
     LaunchedEffect(groups) { groups?.let { g -> AutoSelect.withMembers(current, g).takeIf { it != current }?.let(::set) } }
     AppSheet(
-        title = tr("Для белых списков", "For whitelists"),
+        title = tr("Резерв для белых списков", "Whitelist fallback"),
         onDismiss = onDismiss,
         topDivider = list.canScrollBackward,
         fillMaxHeight = true
@@ -595,7 +591,7 @@ private fun AutoWlSheet(settings: Settings, onChange: (Settings) -> Unit, onDism
                 itemsIndexed(servers, key = { _, p -> sub.id + "\u001f" + p.remarks }) { i, p ->
                     val on = current.isAutoWl(sub.id, p.remarks)
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Segments.shape(i, servers.size)).background(c.surfaceContainerHigh)
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Segments.shape(i, servers.size)).background(c.card)
                             .clickable {
                                 set(
                                     if (whole) {
@@ -630,8 +626,8 @@ internal fun HostsDialog(title: String, current: String, default: String, onDism
         imePadding = true,
         footer = {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("По умолчанию", "Default"), { text = AutoSelect.hosts(default).joinToString("\n") }, Modifier.weight(1f), accent = false)
-                PillButton(tr("Сохранить", "Save"), { onSave(AutoSelect.hosts(text).joinToString(", ")) }, Modifier.weight(1f), enabled = valid)
+                PillButton(tr("По умолчанию", "Default"), { text = AutoSelect.hosts(default).joinToString("\n") }, Modifier.weight(1f), accent = false, padding = 12.dp)
+                PillButton(tr("Сохранить", "Save"), { onSave(AutoSelect.hosts(text).joinToString(", ")) }, Modifier.weight(1f), enabled = valid, padding = 12.dp)
             }
         }
     ) {

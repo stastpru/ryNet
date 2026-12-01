@@ -60,17 +60,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -146,7 +135,6 @@ import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.Section
-import dev.yzewe.rynet.data.ServerGrid
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
@@ -207,13 +195,13 @@ fun SubsSheet(
                         accent = false,
                         enabled = refreshing.size < subs.count { !Local.isLocal(it) },
                         padding = 16.dp,
-                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        container = MaterialTheme.colorScheme.inner,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         leading = {
                             if (refreshing.isNotEmpty()) {
                                 LoadingIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.primary)
                             } else {
-                                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(20.dp))
+                                Icon(Glyph.Refresh, null, modifier = Modifier.size(20.dp))
                             }
                         }
                     )
@@ -223,7 +211,7 @@ fun SubsSheet(
                     { away(onAdd) },
                     Modifier.weight(1f),
                     padding = 16.dp,
-                    leading = { Icon(Icons.Rounded.Add, null, modifier = Modifier.size(20.dp)) }
+                    leading = { Icon(Glyph.Add, null, modifier = Modifier.size(20.dp)) }
                 )
             }
         }
@@ -284,7 +272,7 @@ fun SubsContent(
             )
         }
         if (error != null) {
-            item(key = "error") { NoticeBlock(Icons.Rounded.Close, error, error = true) }
+            item(key = "error") { NoticeBlock(Glyph.Close, error, error = true) }
         }
     }
 }
@@ -308,10 +296,10 @@ internal fun SubCard(
     val now = System.currentTimeMillis()
     val used = info.download + info.upload
     val left = if (info.expire > 0) info.expire * 1000 - now else null
-    val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, Springs.effects(), label = "sub")
+    val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.card, Springs.effects(), label = "sub")
     val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val muted = if (selected) content.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val chip = if (selected) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainerHighest
+    val chip = if (selected) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f) else MaterialTheme.colorScheme.inner
     val title = sub.title
     val src = remember { MutableInteractionSource() }
     var qr by remember { mutableStateOf(false) }
@@ -339,13 +327,13 @@ internal fun SubCard(
             if (!local) {
                 LocalSubEdit.current?.let { edit ->
                     IconButton(onClick = hapticOnClick { edit(sub) }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.Edit, tr("Изменить", "Edit"), tint = muted, modifier = Modifier.size(20.dp))
+                        Icon(Glyph.Edit, tr("Изменить", "Edit"), tint = muted, modifier = Modifier.size(20.dp))
                     }
                 }
             }
             AnimatedVisibility(selected, enter = fadeIn(), exit = fadeOut()) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Check, tr("Текущая", "Current"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                    Icon(Glyph.Check, tr("Текущая", "Current"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -369,7 +357,7 @@ internal fun SubCard(
                         when {
                             left <= 0 -> tr("истекла", "expired")
                             days == 0L -> tr("последний день", "last day")
-                            else -> plural(days.toInt(), "день", "дня", "дней", "day")
+                            else -> tr("осталось $days дн.", "$days d left")
                         },
                         icon = Glyph.Timer,
                         container = if (soon) MaterialTheme.colorScheme.errorContainer else chip,
@@ -411,7 +399,7 @@ internal fun SubCard(
                     height = 44.dp,
                     container = chip,
                     contentColor = content,
-                    leading = { Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp)) }
+                    leading = { Icon(Glyph.Add, null, modifier = Modifier.size(18.dp)) }
                 )
             } else {
                 PillButton(
@@ -421,7 +409,7 @@ internal fun SubCard(
                         if (loading) {
                             LoadingIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.primary)
                         } else {
-                            Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
+                            Icon(Glyph.Refresh, null, modifier = Modifier.size(18.dp))
                         }
                     }
                 )
@@ -431,7 +419,7 @@ internal fun SubCard(
             }
             if (!local) CircleIconButton(Glyph.Qr, tr("QR-код", "QR code"), { qr = true }, size = 44.dp, container = chip, tint = content)
             CircleIconButton(
-                Icons.Rounded.Delete,
+                Glyph.Delete,
                 tr("Удалить", "Delete"),
                 onDelete,
                 size = 44.dp,

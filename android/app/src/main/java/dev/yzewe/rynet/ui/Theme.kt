@@ -1,5 +1,6 @@
 package dev.yzewe.rynet.ui
 
+import androidx.compose.ui.graphics.luminance
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
@@ -20,6 +21,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.cbrt
@@ -110,10 +112,10 @@ private fun amoled(s: ColorScheme): ColorScheme {
         surfaceDim = Color.Black,
         surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color.Black,
-        surfaceBright = dim(s.surfaceBright, 0.8f),
-        surfaceContainer = dim(s.surfaceContainer, 0.7f),
-        surfaceContainerHigh = dim(s.surfaceContainerHigh, 0.78f),
-        surfaceContainerHighest = dim(s.surfaceContainerHighest, 0.85f)
+        surfaceBright = dim(s.surfaceBright, 0.9f),
+        surfaceContainer = dim(s.surfaceContainer, 0.85f),
+        surfaceContainerHigh = dim(s.surfaceContainerHigh, 0.92f),
+        surfaceContainerHighest = dim(s.surfaceContainerHighest, 0.96f)
     )
 }
 
@@ -176,3 +178,12 @@ private fun lchToRgb(l: Double, c: Double, hueDeg: Double): Color? {
     }
     return Color(gam(r), gam(g), gam(bl))
 }
+
+private val ColorScheme.light: Boolean get() = surface.luminance() > 0.5f
+
+val ColorScheme.page: Color get() = if (light) surfaceContainer else surface
+
+val ColorScheme.card: Color get() = if (light) surfaceContainerLowest else surfaceContainerHigh
+
+val ColorScheme.inner: Color get() = if (light) surfaceContainerHigh else surfaceContainerHighest
+

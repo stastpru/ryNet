@@ -22,13 +22,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -77,7 +78,7 @@ fun PageScaffold(
     content: LazyListScope.() -> Unit
 ) {
     val contentFocus = remember { FocusRequester() }
-    val bg = MaterialTheme.colorScheme.surface
+    val bg = MaterialTheme.colorScheme.page
     var titleHeight by remember { mutableIntStateOf(0) }
     val collapsed by remember {
         derivedStateOf {
@@ -104,23 +105,25 @@ fun PageScaffold(
             },
             floatingActionButton = floatingActionButton
         ) { pad ->
-            LazyColumn(
-                state = list,
-                modifier = Modifier.imePadding().focusRequester(contentFocus).focusGroup(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + bottom)
-            ) {
-                item(key = "page-title") {
-                    Text(
-                        title,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = PageType.title,
-                        modifier = Modifier
-                            .onSizeChanged { titleHeight = it.height }
-                            .padding(top = 34.dp, bottom = 11.dp)
-                            .graphicsLayer { alpha = 1f - ((collapsed - 0.35f) / 0.4f).coerceIn(0f, 1f) }
-                    )
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().imePadding().focusRequester(contentFocus).focusGroup(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + bottom)
+                ) {
+                    item(key = "page-title") {
+                        Text(
+                            title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = PageType.title,
+                            modifier = Modifier
+                                .onSizeChanged { titleHeight = it.height }
+                                .padding(top = 34.dp, bottom = 11.dp)
+                                .graphicsLayer { alpha = 1f - ((collapsed - 0.35f) / 0.4f).coerceIn(0f, 1f) }
+                        )
+                    }
+                    content()
                 }
-                content()
             }
         }
         overlay()
@@ -157,7 +160,7 @@ fun PageTopBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(c.surface)
+            .background(c.page)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -182,17 +185,17 @@ fun CircleBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val src = remember { MutableInteractionSource() }
     Box(
         modifier
-            .minimumInteractiveComponentSize()
-            .size(40.dp)
+            .size(48.dp)
+            .shadow(6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.6f), spotColor = Color.Black.copy(alpha = 0.6f))
             .remoteFocus(src, CircleShape)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.card)
             .clickable(interactionSource = src, indication = ripple()) {
                 view.haptic(Haptic.Tap)
                 onBack()
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr("Назад", "Back"), tint = c.onSurface, modifier = Modifier.size(24.dp))
+        Icon(Glyph.Back, contentDescription = tr("Назад", "Back"), tint = c.onSurface, modifier = Modifier.size(24.dp))
     }
 }

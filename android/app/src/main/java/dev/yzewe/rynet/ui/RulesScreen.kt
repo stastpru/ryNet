@@ -46,13 +46,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -175,7 +168,7 @@ fun RulesScreen(
     val ctx = LocalContext.current
     val subscription = remember {
         val all = Subs.list(ctx)
-        val selected = Subs.selection(ctx)
+        val selected = Subs.active(ctx)
         val sub = all.firstOrNull { it.id == selected?.sub }
         val happ = SubscriptionRules.parse(sub?.info?.routing)
         val own = sub?.let { ModeRules.fromConfig(Subs.body(ctx, it.id), selected?.profile) }
@@ -242,7 +235,7 @@ fun RulesScreen(
                 if (smart) {
                     ModeSetRow(
                         tr("Режим Умный", "Smart mode"),
-                        tr("Российское и локальная сеть — напрямую", "Russian and local traffic goes direct"),
+                        tr("Российские сайты и локальная сеть — напрямую", "Russian sites and local network go direct"),
                         0,
                         1,
                         true
@@ -303,7 +296,7 @@ fun RulesScreen(
                         Item(Glyph.Apps, MaterialShapes.Clover4Leaf, tr("Остальные приложения мимо VPN", "Other apps bypass VPN"), tr("Через VPN идут только приложения из правил", "Only apps from the rules go through the VPN"), settings.vpnAppsOnly) {
                             onChange(settings.copy(vpnAppsOnly = !settings.vpnAppsOnly))
                         }.takeIf { appRules || settings.vpnAppsOnly },
-                        Item(Icons.Rounded.Edit, MaterialShapes.Pill, tr("Дополнительно (mihomo)", "Advanced (mihomo)"), if (extra > 0) plural(extra, "строка", "строки", "строк", "line") else tr("Свои правила в формате mihomo", "Your own rules in mihomo format"), onClick = onRaw)
+                        Item(Glyph.Edit, MaterialShapes.Pill, tr("Свои правила (mihomo)", "Custom rules (mihomo)"), if (extra > 0) plural(extra, "строка", "строки", "строк", "line") else tr("Текстовый редактор правил", "Text rules editor"), onClick = onRaw)
                     )
                 )
             }
@@ -403,7 +396,7 @@ private fun AddMenu(open: Boolean, onOpen: (Boolean) -> Unit, onRule: () -> Unit
                         }
                     }
             ) {
-                val icon by remember { derivedStateOf { if (checkedProgress > 0.5f) Icons.Rounded.Close else Icons.Rounded.Add } }
+                val icon by remember { derivedStateOf { if (checkedProgress > 0.5f) Glyph.Close else Glyph.Add } }
                 Icon(rememberVectorPainter(icon), contentDescription = tr("Добавить", "Add"), modifier = Modifier.animateIcon({ checkedProgress }))
             }
         }
@@ -673,7 +666,7 @@ internal fun AppChoice(
             Text(subtitle ?: app.pkg, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         }
         Icon(
-            Icons.Rounded.Check,
+            Glyph.Check,
             contentDescription = null,
             tint = c.onSecondaryContainer,
             modifier = Modifier.graphicsLayer {
@@ -712,7 +705,7 @@ internal fun ServerPicker(selected: Selection?, onPick: (Selection) -> Unit) {
                     FlagIcon(p.flag, Modifier.size(width = 28.dp, height = 21.dp))
                     Spacer(Modifier.width(12.dp))
                     Text(p.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = c.onSecondaryContainer)
+                    if (on) Icon(Glyph.Check, contentDescription = null, tint = c.onSecondaryContainer)
                 }
             }
         }
@@ -724,13 +717,13 @@ internal fun ServerPicker(selected: Selection?, onPick: (Selection) -> Unit) {
 private fun SetMenu(pick: HoldPick, open: Boolean, shareable: Boolean, onDismiss: () -> Unit, onEdit: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     androidx.compose.material3.DropdownMenuPopup(expanded = open, onDismissRequest = onDismiss) {
         val n = if (shareable) 2 else 1
-        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(0, 2)) {
-            HoldItem(pick, 0, tr("Изменить", "Edit"), { HoldIcon(Icons.Rounded.Edit) }, androidx.compose.material3.MenuDefaults.itemShape(0, n).shape, onClick = onEdit)
+        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(0, 2), containerColor = MaterialTheme.colorScheme.card) {
+            HoldItem(pick, 0, tr("Изменить", "Edit"), { HoldIcon(Glyph.Edit) }, androidx.compose.material3.MenuDefaults.itemShape(0, n).shape, onClick = onEdit)
             if (shareable) HoldItem(pick, 1, tr("Поделиться", "Share"), { HoldIcon(Glyph.Upload) }, androidx.compose.material3.MenuDefaults.itemShape(1, n).shape, onClick = onShare)
         }
         Spacer(Modifier.height(androidx.compose.material3.MenuDefaults.GroupSpacing))
-        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(1, 2)) {
-            HoldItem(pick, 2, tr("Удалить", "Delete"), { HoldIcon(Icons.Rounded.Delete, danger = true) }, androidx.compose.material3.MenuDefaults.itemShape(0, 1).shape, danger = true, onClick = onDelete)
+        androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(1, 2), containerColor = MaterialTheme.colorScheme.card) {
+            HoldItem(pick, 2, tr("Удалить", "Delete"), { HoldIcon(Glyph.Delete, danger = true) }, androidx.compose.material3.MenuDefaults.itemShape(0, 1).shape, danger = true, onClick = onDelete)
         }
     }
 }

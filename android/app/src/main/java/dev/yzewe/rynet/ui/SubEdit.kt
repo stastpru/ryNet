@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,7 +92,7 @@ fun SubEditDialog(
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         properties = DialogProperties(dismissOnClickOutside = !busy, dismissOnBackPress = !busy),
-        icon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+        icon = { Icon(Glyph.Edit, contentDescription = null) },
         title = { Text(tr("Подписка", "Subscription")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,7 +110,7 @@ fun SubEditDialog(
                             IconButton(onClick = {
                                 name = ""
                                 runCatching { nameFocus.requestFocus() }
-                            }, enabled = !busy) { Icon(Icons.Rounded.Close, tr("Очистить", "Clear")) }
+                            }, enabled = !busy) { Icon(Glyph.Close, tr("Очистить", "Clear")) }
                         }
                     },
                     modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).remoteField(MaterialTheme.shapes.large)
@@ -141,9 +138,9 @@ fun SubEditDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(tr("Разобрать балансеры", "Split balancers"), style = MaterialTheme.typography.bodyLarge)
+                            Text(tr("Развернуть балансеры", "Expand balancers"), style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                tr("Каждый сервер балансера — отдельной строкой", "Each balancer server on its own row"),
+                                tr("Показать каждый сервер балансера отдельно", "Show each balancer server separately"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -20,7 +20,7 @@ import org.json.JSONObject
 enum class WhitelistMode(val key: String, private val ruTitle: String, private val enTitle: String) {
     Auto("auto", "Авто", "Auto"),
     Always("always", "Всегда", "Always"),
-    Never("never", "Никогда", "Never")
+    Never("never", "Выкл", "Off")
     ;
 
     val title: String get() = tr(ruTitle, enTitle)

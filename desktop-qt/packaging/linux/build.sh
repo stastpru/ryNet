@@ -55,7 +55,6 @@ license: GPL-3.0-or-later
 description: |
   VPN client: VLESS (REALITY, Vision, XHTTP), Trojan, Hysteria 2;
   full-tunnel (TUN) mode, routing rules, subscriptions.
-# Qt лежит в пакете; из системы — графика, шрифты, раскладки, D-Bus и setcap.
 overrides:
   deb:
     depends: [libcap2-bin, libdbus-1-3, libegl1, libgl1, libfontconfig1, libfreetype6, libxkbcommon0]
@@ -63,7 +62,6 @@ overrides:
     depends: [libcap, "libdbus-1.so.3()(64bit)", "libEGL.so.1()(64bit)", "libGL.so.1()(64bit)", "libfontconfig.so.1()(64bit)", "libfreetype.so.6()(64bit)", "libxkbcommon.so.0()(64bit)"]
   archlinux:
     depends: [libcap, dbus, libglvnd, fontconfig, freetype2, libxkbcommon]
-# Arch при обновлении зовёт post_upgrade: новому ядру — те же права.
 archlinux:
   scripts:
     postupgrade: $here/postinstall.sh
