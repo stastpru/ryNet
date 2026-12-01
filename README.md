@@ -5,6 +5,7 @@
 
 <p align="center">
   <a href="https://rynet.app/download/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/btn-download-dark.webp"><img src=".github/assets/btn-download-light.webp" alt="Скачать" height="48"></picture></a>
+  <a href="https://rynet.app/docs/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/btn-docs-dark.webp"><img src=".github/assets/btn-docs-light.webp" alt="Справка" height="48"></picture></a>
   <a href="https://t.me/rynetforum"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/btn-forum-dark.webp"><img src=".github/assets/btn-forum-light.webp" alt="Форум в Telegram" height="48"></picture></a>
   <a href="https://rynet.app/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/btn-site-dark.webp"><img src=".github/assets/btn-site-light.webp" alt="rynet.app" height="48"></picture></a>
 </p>
