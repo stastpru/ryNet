@@ -125,6 +125,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -144,6 +145,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
@@ -153,8 +155,6 @@ import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
 import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.SubClient
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -170,13 +170,13 @@ internal fun PingUrlDialog(current: String, onDismiss: () -> Unit, onSave: (Stri
     val urlRe = Regex("""^https?://[^\s/]+(/\S*)?$""")
     val valid = text.isBlank() || text.split(Regex("[\\s,;]+")).filter { it.isNotEmpty() }.all { urlRe.matches(it) }
     AppSheet(
-        tr("URL проверки", "Test URL"),
+        stringResource(R.string.settings_ping_url),
         onDismiss,
         imePadding = true,
         footer = {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("По умолчанию", "Default"), { text = "" }, Modifier.weight(1f), accent = false)
-                PillButton(tr("Сохранить", "Save"), { onSave(text.trim()) }, Modifier.weight(1f), enabled = valid)
+                PillButton(stringResource(R.string.settings_default), { text = "" }, Modifier.weight(1f), accent = false)
+                PillButton(stringResource(R.string.settings_save), { onSave(text.trim()) }, Modifier.weight(1f), enabled = valid)
             }
         }
     ) {
@@ -185,7 +185,7 @@ internal fun PingUrlDialog(current: String, onDismiss: () -> Unit, onSave: (Stri
                 value = text,
                 onValueChange = { text = it },
                 placeholder = { Text("http://www.gstatic.com/generate_204") },
-                supportingText = { Text(tr("Можно указать несколько URL: сервер считается рабочим, если отвечает хотя бы один", "Multiple URLs allowed: a server works if at least one responds")) },
+                supportingText = { Text(stringResource(R.string.settings_ping_url_hint)) },
                 singleLine = false,
                 maxLines = 4,
                 isError = !valid,
@@ -204,13 +204,13 @@ internal fun IpUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String
     var text by rememberSaveable { mutableStateOf(current) }
     val valid = text.isBlank() || Regex("""^https?://[^\s/]+(/\S*)?$""").matches(text.trim())
     AppSheet(
-        tr("URL определения IP", "IP lookup URL"),
+        stringResource(R.string.settings_ping_ip_url),
         onDismiss,
         imePadding = true,
         footer = {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("По умолчанию", "Default"), { text = "" }, Modifier.weight(1f), accent = false)
-                PillButton(tr("Сохранить", "Save"), { onSave(text.trim()) }, Modifier.weight(1f), enabled = valid)
+                PillButton(stringResource(R.string.settings_default), { text = "" }, Modifier.weight(1f), accent = false)
+                PillButton(stringResource(R.string.settings_save), { onSave(text.trim()) }, Modifier.weight(1f), enabled = valid)
             }
         }
     ) {
@@ -219,7 +219,7 @@ internal fun IpUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String
                 value = text,
                 onValueChange = { text = it },
                 placeholder = { Text("https://ipwho.is/?fields=success,ip,country_code") },
-                supportingText = { Text(tr("Для показа IP и флага выхода. Ответ: JSON с полем ip или IP-адрес текстом", "Shows exit IP and flag. Reply: JSON with an ip field or plain IP text")) },
+                supportingText = { Text(stringResource(R.string.settings_ping_ip_url_hint)) },
                 singleLine = true,
                 isError = !valid,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
@@ -242,14 +242,14 @@ internal fun HwidDialog(current: String, default: String, onDismiss: () -> Unit,
         imePadding = true,
         footer = {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("Отмена", "Cancel"), onDismiss, Modifier.weight(1f), accent = false)
-                PillButton(tr("Сохранить", "Save"), { onSave(if (text == default) "" else text) }, Modifier.weight(1f), enabled = text.isNotBlank())
+                PillButton(stringResource(R.string.settings_cancel), onDismiss, Modifier.weight(1f), accent = false)
+                PillButton(stringResource(R.string.settings_save), { onSave(if (text == default) "" else text) }, Modifier.weight(1f), enabled = text.isNotBlank())
             }
         }
     ) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
             Text(
-                tr("Новый HWID провайдер подписки считает новым устройством", "The subscription provider treats a new HWID as a new device"),
+                stringResource(R.string.settings_hwid_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -265,8 +265,8 @@ internal fun HwidDialog(current: String, default: String, onDismiss: () -> Unit,
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("Случайный", "Random"), { text = Hwid.random() }, Modifier.weight(1f), accent = false, height = ButtonDefaults.MinHeight)
-                PillButton(tr("По умолчанию", "Default"), { text = default }, Modifier.weight(1f), accent = false, height = ButtonDefaults.MinHeight)
+                PillButton(stringResource(R.string.settings_hwid_random), { text = Hwid.random() }, Modifier.weight(1f), accent = false, height = ButtonDefaults.MinHeight)
+                PillButton(stringResource(R.string.settings_default), { text = default }, Modifier.weight(1f), accent = false, height = ButtonDefaults.MinHeight)
             }
         }
     }

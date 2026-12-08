@@ -26,6 +26,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,13 +35,13 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.CoreProc
 import dev.yzewe.rynet.data.CoreStats
 import dev.yzewe.rynet.data.Diag
 import dev.yzewe.rynet.data.Reports
 import dev.yzewe.rynet.data.Root
 import dev.yzewe.rynet.data.Settings
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.vpn.RynetService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -50,6 +52,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    val res = LocalResources.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -59,9 +62,9 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
     if (confirmSend) SendLogsDialog(onConfirm = { onChange(settings.sendingLogs(true)) }, onDismiss = { confirmSend = false })
     if (confirmClear) {
         DeleteDialog(
-            tr("Очистить логи?", "Clear logs?"),
-            tr("Записанные логи будут удалены.", "Recorded logs will be deleted."),
-            tr("Очистить", "Clear"),
+            stringResource(R.string.settings_diag_clear_title),
+            stringResource(R.string.settings_diag_clear_text),
+            stringResource(R.string.settings_diag_clear),
             onConfirm = {
                 scope.launch(Dispatchers.IO) {
                     Diag.clear(ctx)
@@ -103,7 +106,7 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
     fun toggleLog() {
         val on = !settings.debugLog
         onChange(if (on) settings.copy(debugLog = true) else settings.sendingLogs(false))
-        note = if (on) tr("Запись начнётся при подключении", "Recording starts on connect") else null
+        note = if (on) ctx.getString(R.string.settings_diag_recording_note) else null
         if (on && root) scope.launch(Dispatchers.IO) { Root.run("dumpsys batterystats --reset") }
     }
 
@@ -120,34 +123,34 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
                 val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", it)
                 val send = Intent(Intent.ACTION_SEND).setType("application/zip")
                     .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                ctx.startActivity(Intent.createChooser(send, tr("Журнал ryNet", "ryNet log")))
+                ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.settings_diag_log_chooser)))
             }.onFailure { note = it.message }
         }
     }
 
-    PageScaffold(tr("Диагностика", "Diagnostics"), onBack = onBack) {
+    PageScaffold(stringResource(R.string.settings_diag), onBack = onBack) {
         item {
-            Header(tr("Запись", "Recording"))
+            Header(stringResource(R.string.settings_diag_recording))
             Group(
                 listOf(
                     Item(
                         Glyph.Pulse,
                         MaterialShapes.Cookie6Sided,
-                        tr("Подробный журнал", "Verbose log"),
-                        if (size > 0) bytes(size) else null,
+                        stringResource(R.string.settings_diag_verbose),
+                        if (size > 0) bytes(res, size) else null,
                         settings.debugLog
                     ) { toggleLog() },
                     Item(
                         Glyph.Upload,
                         MaterialShapes.Gem,
-                        tr("Отправка логов", "Send logs"),
-                        sentAt.takeIf { settings.sendLogs && it > 0 }?.let { tr("отправлено ", "sent ") + time(it) },
+                        stringResource(R.string.settings_app_send_logs),
+                        sentAt.takeIf { settings.sendLogs && it > 0 }?.let { stringResource(R.string.settings_diag_sent, time(it)) },
                         settings.sendLogs
                     ) { if (settings.sendLogs) onChange(settings.sendingLogs(false)) else confirmSend = true },
                     Item(
                         Glyph.Share,
                         MaterialShapes.Cookie9Sided,
-                        tr("Поделиться журналом", "Share log"),
+                        stringResource(R.string.settings_diag_share),
                         null,
                         action = true,
                         busy = busy,
@@ -157,7 +160,7 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
                     Item(
                         Glyph.Delete,
                         MaterialShapes.Cookie7Sided,
-                        tr("Очистить журнал", "Clear log"),
+                        stringResource(R.string.settings_diag_clear_log),
                         null,
                         action = true,
                         enabled = size > 0
@@ -175,7 +178,7 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
                     Item(
                         Glyph.Grid,
                         MaterialShapes.Cookie12Sided,
-                        tr("Отладка интерфейса", "UI debugging"),
+                        stringResource(R.string.settings_diag_ui_debug),
                         null,
                         settings.uiDebug
                     ) { onChange(settings.copy(uiDebug = !settings.uiDebug)) }
@@ -183,39 +186,40 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
             )
         }
         item {
-            Header(tr("Ядро", "Core"))
+            Header(stringResource(R.string.settings_diag_core))
             val (s, p) = live
             if (!vpnOn || s == null) {
-                Group(listOf(Item(Glyph.Power, MaterialShapes.Square, tr("Состояние", "State"), tr("VPN выключен", "VPN is off"), onClick = null)))
+                Group(listOf(Item(Glyph.Power, MaterialShapes.Square, stringResource(R.string.settings_diag_state), stringResource(R.string.settings_diag_vpn_off), onClick = null)))
             } else {
                 Group(
                     emptyList(),
                     top = {
                         GroupCard {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Metric(tr("Память", "Memory"), p?.let { bytes(it.rssKb * 1024) } ?: "—")
+                                Metric(stringResource(R.string.settings_diag_memory), p?.let { bytes(res, it.rssKb * 1024) } ?: "—")
                                 p?.pssKb?.let { pss ->
                                     Metric(
-                                        tr("Из неё своя", "Own share"),
+                                        stringResource(R.string.settings_diag_own),
                                         listOfNotNull(
-                                            "PSS ${bytes(pss * 1024)}",
-                                            p.nativeKb?.let { "native ${bytes(it * 1024)}" },
-                                            p.javaKb?.let { "Java ${bytes(it * 1024)}" }
+                                            "PSS ${bytes(res, pss * 1024)}",
+                                            p.nativeKb?.let { "native ${bytes(res, it * 1024)}" },
+                                            p.javaKb?.let { "Java ${bytes(res, it * 1024)}" }
                                         ).joinToString(" · ")
                                     )
                                 }
-                                Metric(tr("Процессор", "CPU"), p?.let { tr("%.1f с", "%.1f s").format(it.cpuMs / 1000.0) } ?: "—")
+                                Metric(stringResource(R.string.settings_diag_cpu), p?.let { stringResource(R.string.settings_diag_cpu_value, it.cpuMs / 1000.0) } ?: "—")
+                                val perSecond = stringResource(R.string.settings_diag_per_second)
                                 Metric(
-                                    tr("Пробуждения", "Wakeups"),
-                                    p?.wakeups?.let { w -> listOfNotNull("$w", p.wakeRate?.let { tr("%.1f в секунду", "%.1f per second").format(it) }).joinToString(" · ") } ?: "—"
+                                    stringResource(R.string.settings_diag_wakeups),
+                                    p?.wakeups?.let { w -> listOfNotNull("$w", p.wakeRate?.let { perSecond.format(it) }).joinToString(" · ") } ?: "—"
                                 )
-                                Metric(tr("Соединения", "Connections"), tr("${s.tcpActive} TCP · ${s.udpActive} UDP · всего ${s.tcpTotal}", "${s.tcpActive} TCP · ${s.udpActive} UDP · total ${s.tcpTotal}"))
-                                Metric(tr("DNS-запросы", "DNS queries"), s.dns.toString())
+                                Metric(stringResource(R.string.settings_diag_connections), stringResource(R.string.settings_diag_connections_value, s.tcpActive, s.udpActive, s.tcpTotal))
+                                Metric(stringResource(R.string.settings_diag_dns), s.dns.toString())
                                 if (s.errors.any { it > 0 }) {
                                     val (t, tls, reset, refused, other) = s.errors
-                                    Metric(tr("Ошибки", "Errors"), tr("таймаут $t · TLS $tls · сброс $reset · отказ $refused · прочие $other", "timeout $t · TLS $tls · reset $reset · refused $refused · other $other"))
+                                    Metric(stringResource(R.string.settings_diag_errors), stringResource(R.string.settings_diag_errors_value, t, tls, reset, refused, other))
                                 }
-                                Metric(tr("Трафик", "Traffic"), "↓ ${bytes(s.down)} · ↑ ${bytes(s.up)}")
+                                Metric(stringResource(R.string.settings_diag_traffic), "↓ ${bytes(res, s.down)} · ↑ ${bytes(res, s.up)}")
                             }
                         }
                     }
@@ -224,7 +228,7 @@ fun DiagScreen(settings: Settings, vpnOn: Boolean, onChange: (Settings) -> Unit,
         }
         if (tail.isNotEmpty()) {
             item {
-                Header(tr("Журнал", "Log"))
+                Header(stringResource(R.string.settings_diag_log))
                 Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.card, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         tail.joinToString("\n") { it.substringAfter('T').replace(Regex("^(\\d\\d:\\d\\d:\\d\\d)\\.\\d+Z"), "$1") },

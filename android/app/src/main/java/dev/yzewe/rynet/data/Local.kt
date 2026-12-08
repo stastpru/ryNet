@@ -2,7 +2,7 @@ package dev.yzewe.rynet.data
 
 import android.content.Context
 import android.net.Uri
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,11 +10,13 @@ import org.json.JSONObject
 object Local {
     const val ID = "local"
     const val URL = "rynet:local"
-    val TITLE: String get() = tr("Свои серверы", "My servers")
+    fun title(ctx: Context): String = ctx.getString(R.string.servers_my_servers)
 
-    private val SCHEMES = setOf("vless", "vmess", "trojan", "ss", "hysteria2", "hy2", "hysteria", "tuic", "wireguard", "wg", "socks", "anytls")
+    private val SCHEMES = setOf("vless", "vmess", "trojan", "ss", "hysteria2", "hy2", "hysteria", "tuic", "wireguard", "wg", "socks", "socks4", "socks4a", "socks5", "socks5h", "http-proxy", "https-proxy", "anytls")
 
     fun isLocal(sub: Sub) = sub.info.url == URL
+
+    private fun known(s: String) = s in SCHEMES || s in Plugins.schemes()
 
     private fun scheme(line: String) = line.trim().substringBefore("://", "").lowercase()
 
@@ -22,7 +24,7 @@ object Local {
         val t = text.trim()
         if (t.startsWith("{") || t.startsWith("[")) return true
         val first = t.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: return false
-        if ("://" in first) return scheme(first) in SCHEMES
+        if ("://" in first) return known(scheme(first))
         return links(t).isNotEmpty()
     }
 
@@ -37,7 +39,7 @@ object Local {
                 String(bytes)
             }.getOrDefault("")
         }
-        return plain.lineSequence().map { it.trim() }.filter { scheme(it) in SCHEMES }.toList()
+        return plain.lineSequence().map { it.trim() }.filter { known(scheme(it)) }.toList()
     }
 
     private fun parseEntries(text: String): List<Any> {
@@ -64,7 +66,7 @@ object Local {
             Subs.remove(ctx, ID)
             return null
         }
-        val info = SubInfo(URL, TITLE, 0, 0, 0, 0, System.currentTimeMillis(), null)
+        val info = SubInfo(URL, title(ctx), 0, 0, 0, 0, System.currentTimeMillis(), null)
         val sub = Sub(ID, info)
         Subs.import(ctx, sub, JSONArray(entries).toString())
         return sub
@@ -76,8 +78,8 @@ object Local {
     }
 
     fun add(ctx: Context, text: String): Pair<Sub, List<Int>> {
-        val found = runCatching { parseEntries(text) }.getOrElse { error(tr("Конфиг не читается: ${it.message}", "Can't read the config: ${it.message}")) }.filter(::single)
-        if (found.isEmpty()) error(tr("Не похоже на ссылку на сервер или конфиг", "Doesn't look like a server link or config"))
+        val found = runCatching { parseEntries(text) }.getOrElse { error(ctx.getString(R.string.servers_config_unreadable, it.message)) }.filter(::single)
+        if (found.isEmpty()) error(ctx.getString(R.string.servers_not_server_link))
         val all = entries(ctx)
         val touched = found.map { e ->
             val at = all.indexOfFirst { key(it) == key(e) }

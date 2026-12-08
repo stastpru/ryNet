@@ -53,10 +53,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.currentStateAsState
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.AutoSelect
 import dev.yzewe.rynet.data.Countries
 import dev.yzewe.rynet.data.DeepLink
@@ -81,8 +83,6 @@ import dev.yzewe.rynet.data.TvLink
 import dev.yzewe.rynet.data.Usage
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.vpn.RynetService
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -118,9 +118,9 @@ internal fun App(s: UiState, only: Screen? = null) {
                 }
                 if (id != null && s.settings.refreshNotices) {
                     val n = list.count { it.supported }
-                    val servers = plural(n, "сервер", "сервера", "серверов", "server")
+                    val servers = ctx.resources.getQuantityString(R.plurals.servers_count, n, n)
                     val title = (s.subs.firstOrNull { it.id == sub.id } ?: sub).info.title
-                    snackbars.notice(tr("${title ?: "Подписка"} обновлена · $servers", "${title ?: "Subscription"} updated · $servers"))
+                    snackbars.notice(ctx.getString(R.string.servers_sub_updated, title ?: ctx.getString(R.string.servers_subscription), servers))
                 }
                 then(sub)
             }.onFailure {
@@ -172,9 +172,9 @@ internal fun App(s: UiState, only: Screen? = null) {
                 }
                 snackbars.notice(
                     if (touched.size == 1) {
-                        tr("Добавлено в «${Local.TITLE}»", "Added to \"${Local.TITLE}\"")
+                        ctx.getString(R.string.servers_added_to, Local.title(ctx))
                     } else {
-                        plural(touched.size, "сервер", "сервера", "серверов", "server").let { tr("В «${Local.TITLE}» · $it", "Added to \"${Local.TITLE}\" · $it") }
+                        ctx.resources.getQuantityString(R.plurals.servers_count, touched.size, touched.size).let { ctx.getString(R.string.servers_added_to_count, Local.title(ctx), it) }
                     }
                 )
                 then()
@@ -217,14 +217,14 @@ internal fun App(s: UiState, only: Screen? = null) {
             val list = s.profilesNow(Local.ID)
             val dead = list.indices.filter { (results[list[it].remarks] ?: 0) < 0 }.toSet()
             if (dead.isEmpty()) {
-                snackbars.notice(tr("Нерабочих серверов нет", "No non-working servers"))
+                snackbars.notice(ctx.getString(R.string.servers_no_dead))
                 return@launch
             }
             val selected = s.selection?.takeIf { it.sub == Local.ID }?.profile
             val wasSelected = dead.any { list[it].remarks == selected }
             withContext(Dispatchers.IO) { Local.removeAll(ctx, dead) }
             s.reloadSubs(ctx, Local.ID)
-            snackbars.notice(tr("Удалено серверов: ${dead.size}", "Servers deleted: ${dead.size}"))
+            snackbars.notice(ctx.getString(R.string.servers_deleted_count, dead.size))
             if (s.subs.isEmpty()) {
                 s.sheet = Sheet.None
                 s.screen = Screen.AddSub
@@ -248,7 +248,7 @@ internal fun App(s: UiState, only: Screen? = null) {
     fun openServers(sub: String?) {
         s.sheet = Sheet.None
         if (serversOnly) {
-            s.shown = sub ?: s.currentSub()?.id
+            s.shown = Usage.tab(ctx) ?: Usage.ALL_TAB
             s.screen = Screen.Servers
             return
         }
@@ -258,6 +258,8 @@ internal fun App(s: UiState, only: Screen? = null) {
     fun toggle() {
         when (s.vpn.status) {
             Status.On, Status.Connecting -> RynetService.disconnect(ctx, if (s.vpn.status == Status.On) "button" else "button while connecting")
+
+            Status.Error if s.vpn.blocked -> RynetService.disconnect(ctx, "button while blocked")
 
             else -> {
                 if (s.selection == null) {
@@ -295,12 +297,12 @@ internal fun App(s: UiState, only: Screen? = null) {
                 .onSuccess { added = added ?: it }
                 .onFailure { failure = failure ?: (it.message ?: it.toString()) }
         }
-        val sub = added ?: return failure ?: tr("Нечего добавить", "Nothing to add")
+        val sub = added ?: return failure ?: ctx.getString(R.string.servers_nothing_to_add)
         iconEpoch++
         s.reloadSubs(ctx, sub.id)
         if (s.selection == null) s.profilesNow(sub.id).firstOrNull { it.supported }?.let { s.select(ctx, Selection(sub.id, it.remarks)) }
         s.screen = Screen.Home
-        snackbars.notice(tr("Подписки получены с телефона", "Subscriptions received from the phone"))
+        snackbars.notice(ctx.getString(R.string.servers_received_from_phone))
         failure?.let { snackbars.error(it) }
         return null
     }
@@ -495,16 +497,21 @@ internal fun App(s: UiState, only: Screen? = null) {
     @Composable
     fun ServersPage(pane: Boolean) {
         val afterPick = { if (!pane) closeServers() }
+        val all = s.subs.size > 1
         val shown = s.shown?.takeIf { id -> s.subs.any { it.id == id } } ?: sel?.sub ?: sub?.id
         val pp = s.pingsFor(ctx, shown)
         ServersScreen(
             subs = s.subs,
-            shown = shown,
+            shown = shown.takeUnless { all && s.shown == Usage.ALL_TAB },
             servers = s.subs.associate { x -> x.id to s.profiles(ctx, x.id).count { it.supported } },
             refreshing = s.refreshing,
-            auto = s.settings.autoSelect,
-            onShow = { id -> s.shown = id },
-            onAuto = { s.sheet = Sheet.AutoWhy },
+            auto = s.settings.autoFeature,
+            autoActive = s.settings.autoSelect,
+            onShow = { id ->
+                s.shown = id ?: Usage.ALL_TAB
+                Usage.keepTab(ctx, id ?: Usage.ALL_TAB)
+            },
+            onAuto = { if (s.settings.autoSelect) s.sheet = Sheet.AutoWhy else autoOn() },
             onAdd = {
                 s.error = null
                 s.screen = Screen.AddSub
@@ -517,11 +524,11 @@ internal fun App(s: UiState, only: Screen? = null) {
                     scope.launch {
                         val links = s.profilesNow(x.id).flatMap { listOf(it) + it.members }.mapNotNull { it.link }.distinct()
                         if (links.isEmpty()) {
-                            snackbars.error(tr("Нет серверов для копирования", "No servers to copy"))
+                            snackbars.error(ctx.getString(R.string.servers_no_servers_to_copy))
                         } else {
                             (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager)
                                 ?.setPrimaryClip(android.content.ClipData.newPlainText("ryNet", links.joinToString("\n")))
-                            snackbars.notice(tr("Скопировано серверов: ${links.size}", "Servers copied: ${links.size}"))
+                            snackbars.notice(ctx.getString(R.string.servers_copied_count, links.size))
                         }
                     }
                 },
@@ -547,7 +554,7 @@ internal fun App(s: UiState, only: Screen? = null) {
                 s.pingAll = null
                 RynetService.cancelPing(ctx)
             },
-            all = s.subs.size > 1,
+            all = all,
             allPing = s.pingAll?.let { list ->
                 val i = list.indexOf(s.pings.sub).coerceAtLeast(0)
                 (i + if (s.pings.running && s.pings.total > 0) s.pings.done.toFloat() / s.pings.total else 0f) / list.size
@@ -664,9 +671,18 @@ internal fun App(s: UiState, only: Screen? = null) {
     ) { screen ->
         when (screen) {
             Screen.AddSub -> {
+                var added by remember { mutableStateOf(false) }
+                val celebrate: () -> Unit = {
+                    added = true
+                    scope.launch {
+                        kotlinx.coroutines.delay(1100)
+                        s.screen = Screen.Home
+                    }
+                }
                 OnboardingScreen(
                     initialUrl = "",
                     loading = s.loading,
+                    done = added,
                     error = s.error,
                     onFixHwid = s.hwidRetry?.let { url ->
                         {
@@ -678,7 +694,7 @@ internal fun App(s: UiState, only: Screen? = null) {
                     onSettings = if (s.subs.isEmpty()) ({ ctx.startActivity(SettingsActivity.intent(ctx)) }) else null,
                     onTvOffer = { s.tvOffer = it },
                     tvReceive = if (isTv(ctx)) ::receiveTv else null,
-                    onSubmit = { text -> if (Local.isServers(text)) addServers(text) { s.screen = Screen.Home } else fetch(text) { s.screen = Screen.Home } }
+                    onSubmit = { text -> if (Local.isServers(text)) addServers(text) { celebrate() } else fetch(text) { celebrate() } }
                 )
             }
 
@@ -698,7 +714,7 @@ internal fun App(s: UiState, only: Screen? = null) {
 
             Screen.Home -> {
                 val data = HomeData(
-                    title = if (s.settings.autoSelect) tr("Автовыбор", "Auto select") else sub?.title ?: "ryNet",
+                    title = if (s.settings.autoSelect) stringResource(R.string.servers_auto_select) else sub?.title ?: "ryNet",
                     sub = sub?.info,
                     icon = icon,
                     vpn = s.vpn,
@@ -731,10 +747,10 @@ internal fun App(s: UiState, only: Screen? = null) {
                         }
                     },
                     quickSubs = {
-                        listOf(SlideItem(AUTO_ITEM, tr("Автовыбор", "Auto select"), autoStatus(s.auto, System.currentTimeMillis(), s.vpn.status == Status.On)?.takeIf { s.settings.autoSelect } ?: tr("все подписки", "all subscriptions"), selected = s.settings.autoSelect)) +
+                        listOf(SlideItem(AUTO_ITEM, ctx.getString(R.string.servers_auto_select), autoStatus(ctx, s.auto, System.currentTimeMillis(), s.vpn.status == Status.On)?.takeIf { s.settings.autoSelect } ?: ctx.getString(R.string.servers_all_subscriptions), selected = s.settings.autoSelect)) +
                             s.subs.map { x ->
                                 val n = s.profiles(ctx, x.id).count { it.supported }
-                                SlideItem(x.id, x.title, plural(n, "сервер", "сервера", "серверов", "server").takeIf { n > 0 }, selected = !s.settings.autoSelect && x.id == sub?.id)
+                                SlideItem(x.id, x.title, ctx.resources.getQuantityString(R.plurals.servers_count, n, n).takeIf { n > 0 }, selected = !s.settings.autoSelect && x.id == sub?.id)
                             }
                     },
                     autoOn = s.settings.autoSelect,
@@ -809,7 +825,7 @@ internal fun App(s: UiState, only: Screen? = null) {
                     if (s.vpn.status != Status.Off) connect()
                 },
                 onDismiss = { s.sheet = Sheet.None },
-                title = tr("Первый сервер цепочки", "First chain server"),
+                title = stringResource(R.string.servers_chain_first),
                 header = { SubChips(s.subs, shown) { s.entryShown = it } },
                 contentKey = shown
             )

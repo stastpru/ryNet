@@ -2,9 +2,10 @@ package dev.yzewe.rynet.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import dev.yzewe.rynet.Lang
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.core.Native
-import dev.yzewe.rynet.tr
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Base64
@@ -32,7 +33,7 @@ internal class Deadline(private val until: Long) {
 
     fun passed() = System.nanoTime() - until > 0
 
-    fun late(cause: Throwable? = null) = java.io.IOException(tr("Сервер не ответил вовремя", "The server did not answer in time"), cause)
+    fun late(cause: Throwable? = null): java.io.IOException = java.net.SocketTimeoutException("The server did not answer in time").apply { initCause(cause) }
 
     fun wrap(input: java.io.InputStream): java.io.InputStream = object : java.io.FilterInputStream(input) {
         override fun read(): Int {
@@ -67,16 +68,14 @@ data class SubInfo(
     val routing: String? = null
 )
 
-enum class Group(private val ruTitle: String, private val enTitle: String) {
-    Auto("Автовыбор", "Auto select"),
-    Main("Основные", "Main"),
-    Reserve("Резерв", "Backup"),
-    Games("Для игр", "Gaming"),
-    Whitelist("Белые списки", "Whitelists"),
-    Cascade("Каскады", "Cascades")
+enum class Group(@StringRes val title: Int) {
+    Auto(R.string.servers_group_auto),
+    Main(R.string.servers_group_main),
+    Reserve(R.string.servers_group_reserve),
+    Games(R.string.servers_group_games),
+    Whitelist(R.string.servers_group_whitelist),
+    Cascade(R.string.servers_group_cascade)
     ;
-
-    val title: String get() = tr(ruTitle, enTitle)
 }
 
 data class Profile(
@@ -120,21 +119,24 @@ object Subscription {
     private const val MAX_BODY = 32 shl 20
     private const val FETCH_MS = 40_000L
 
-    private fun readLimited(stream: java.io.InputStream, limit: Int): ByteArray = stream.use { input ->
+    private fun readLimited(ctx: Context, stream: java.io.InputStream, limit: Int): ByteArray = stream.use { input ->
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(64 * 1024)
         while (true) {
             val n = input.read(buf)
             if (n < 0) break
             out.write(buf, 0, n)
-            if (out.size() > limit) error(tr("Подписка слишком большая", "Subscription is too large"))
+            if (out.size() > limit) error(ctx.getString(R.string.servers_sub_too_large))
         }
         out.toByteArray()
     }
 
     private fun appVersion(ctx: Context): String = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "0"
 
-    fun download(ctx: Context, url: String): Pair<SubInfo, String> = try {
+    fun download(ctx: Context, url: String): Pair<SubInfo, String> = Plugins.idOf(url)?.let { id ->
+        val r = Plugins.servers(id)
+        SubInfo(url, r.title, 0, 0, 0, r.expire, System.currentTimeMillis(), 24) to r.links
+    } ?: try {
         try {
             download(ctx, url, null)
         } catch (e: Exception) {
@@ -144,41 +146,45 @@ object Subscription {
             runCatching { download(ctx, url, direct) }.getOrElse { throw e }
         }
     } catch (e: Exception) {
-        throw readable(e)
+        throw readable(ctx, e)
     }
 
-    class NeedHwid : IllegalStateException(tr("Провайдер подписки требует HWID: включите «Отправлять HWID»", "The subscription provider requires HWID: turn on \"Send HWID\""))
+    class NeedHwid(message: String) : IllegalStateException(message)
 
-    private fun readable(e: Exception): Exception = when {
+    class NotSubscription(val clash: Boolean) : IllegalStateException(if (clash) "Clash subscriptions are not supported" else "Doesn't look like a subscription: no xray configs or links")
+
+    private fun readable(ctx: Context, e: Exception): Exception = when {
+        e is NotSubscription -> IllegalStateException(ctx.getString(if (e.clash) R.string.servers_sub_clash else R.string.servers_sub_not_subscription), e)
+
         e is NeedHwid || e !is java.io.IOException && e !is HttpStatus -> e
 
         e is HttpStatus -> IllegalStateException(
             when (e.code) {
-                401, 403 -> tr("Провайдер подписки не пустил: ссылка устарела или подписка закончилась", "The subscription provider refused: the link is outdated or the subscription has ended")
-                404, 410 -> tr("Ссылка не найдена — возможно, устарела: возьмите новую у провайдера", "Link not found — it may be outdated: get a new one from the provider")
-                429 -> tr("Слишком много запросов — попробуйте через минуту", "Too many requests — try again in a minute")
-                in 500..599 -> tr("Сайт подписки сейчас не работает (ошибка ${e.code}) — попробуйте позже", "The subscription site is down right now (error ${e.code}) — try later")
+                401, 403 -> ctx.getString(R.string.servers_sub_refused)
+                404, 410 -> ctx.getString(R.string.servers_sub_link_not_found)
+                429 -> ctx.getString(R.string.servers_sub_too_many_requests)
+                in 500..599 -> ctx.getString(R.string.servers_sub_site_down, e.code)
                 else -> e.message
             },
             e
         )
 
-        e is java.net.UnknownHostException -> java.io.IOException(tr("Адрес подписки не найден — проверьте ссылку и интернет", "Subscription address not found — check the link and the internet"), e)
+        e is java.net.UnknownHostException -> java.io.IOException(ctx.getString(R.string.servers_sub_host_not_found), e)
 
-        e is java.net.SocketTimeoutException || e.cause is java.net.SocketTimeoutException || e.message == tr("Сервер не ответил вовремя", "The server did not answer in time") ->
-            java.io.IOException(tr("Сайт подписки не ответил вовремя — возможно, он недоступен в этой сети", "The subscription site didn't answer in time — it may be unreachable on this network"), e)
+        e is java.net.SocketTimeoutException || e.cause is java.net.SocketTimeoutException ->
+            java.io.IOException(ctx.getString(R.string.servers_sub_timeout), e)
 
         e is java.net.ConnectException || e is java.net.NoRouteToHostException ->
-            java.io.IOException(tr("Сайт подписки не отвечает — возможно, он недоступен в этой сети", "The subscription site isn't responding — it may be unreachable on this network"), e)
+            java.io.IOException(ctx.getString(R.string.servers_sub_not_responding), e)
 
-        e is javax.net.ssl.SSLException -> java.io.IOException(tr("Не удалось защищённо подключиться к сайту подписки", "Couldn't connect securely to the subscription site"), e)
+        e is javax.net.ssl.SSLException -> java.io.IOException(ctx.getString(R.string.servers_sub_ssl), e)
 
-        else -> java.io.IOException(tr("Не удалось скачать подписку — проверьте интернет", "Couldn't download the subscription — check the internet"), e)
+        else -> java.io.IOException(ctx.getString(R.string.servers_sub_download_failed), e)
     }
 
     private val RETRY_CODES = setOf(403, 429, 451)
 
-    private class HttpStatus(val code: Int) : IllegalStateException(tr("Сервер подписки ответил $code", "Subscription server responded with $code"))
+    private class HttpStatus(val code: Int, message: String) : IllegalStateException(message)
 
     private fun directNetwork(ctx: Context): android.net.Network? {
         val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
@@ -211,12 +217,7 @@ object Subscription {
         fun final(): Exception = hwid ?: IllegalStateException(message)
     }
 
-    private fun hwidCleartext() = IllegalStateException(
-        tr(
-            "Провайдер подписки требует HWID, а ссылка без шифрования (http://): по такой ссылке HWID не отправляется. Нужна ссылка https://",
-            "The subscription provider requires HWID, but the link is unencrypted (http://): HWID is not sent over such a link. An https:// link is needed"
-        )
-    )
+    private fun hwidCleartext(ctx: Context) = IllegalStateException(ctx.getString(R.string.servers_sub_hwid_cleartext))
 
     private fun fetch(ctx: Context, url: String, agent: String, network: android.net.Network? = null): Pair<SubInfo, String> {
         val u = URL(url.trim())
@@ -227,24 +228,24 @@ object Subscription {
         conn.setRequestProperty("Accept", "application/json, text/plain, */*")
         Hwid.apply(ctx, conn)
         val withheld = Hwid.cleartext(u) && Settings.load(ctx).sendHwid
-        fun hwidError(): Exception = if (withheld) hwidCleartext() else NeedHwid()
+        fun hwidError(): Exception = if (withheld) hwidCleartext(ctx) else NeedHwid(ctx.getString(R.string.servers_sub_need_hwid))
         try {
             return withDeadline(conn, FETCH_MS) { d ->
                 val code = conn.responseCode
                 val needHwid = conn.getHeaderField("x-hwid-not-supported") != null
                 if (conn.getHeaderField("x-hwid-max-devices-reached") != null || (conn.getHeaderField("x-hwid-limit") != null && !needHwid && code != 200)) {
-                    error(tr("Достигнут лимит устройств подписки: удалите лишнее устройство у провайдера (в боте или личном кабинете)", "Subscription device limit reached: remove an extra device with your provider (in the bot or account page)"))
+                    error(ctx.getString(R.string.servers_sub_device_limit))
                 }
-                if (code != 200) throw HttpStatus(code)
-                val text = readLimited(d.wrap(conn.inputStream), MAX_BODY).decodeToString()
+                if (code != 200) throw HttpStatus(code, ctx.getString(R.string.servers_sub_http_status, code))
+                val text = readLimited(ctx, d.wrap(conn.inputStream), MAX_BODY).decodeToString()
                 val profiles = runCatching { parse(text) }.getOrElse { if (needHwid) throw hwidError() else throw it }
                 if (profiles.isEmpty()) {
                     if (needHwid) throw hwidError()
-                    error(tr("В подписке нет серверов", "The subscription has no servers"))
+                    error(ctx.getString(R.string.servers_sub_no_servers))
                 }
                 if (profiles.all { it.placeholder }) {
                     throw OnlyStubs(
-                        tr("Подписка без серверов: ", "Subscription has no servers: ") + profiles.joinToString(" ") { it.remarks }.take(160),
+                        ctx.getString(R.string.servers_sub_only_stubs, profiles.joinToString(" ") { it.remarks }.take(160)),
                         hwid = if (needHwid) hwidError() else null
                     )
                 }
@@ -269,13 +270,7 @@ object Subscription {
         Native.syncLanguage()
         val arr = runCatching { JSONArray(Native.describe(text)) }
             .getOrElse { e ->
-                val m = e.message.orEmpty()
-                error(
-                    when {
-                        "clash" in m -> tr("Подписка в формате Clash — он не поддерживается", "Clash subscriptions are not supported")
-                        else -> tr("Не похоже на подписку: ни конфигов xray, ни ссылок", "Doesn't look like a subscription: no xray configs or links")
-                    }
-                )
+                throw NotSubscription("clash" in e.message.orEmpty())
             }
         return (0 until arr.length()).map { profile(arr.getJSONObject(it)) }
     }
@@ -338,10 +333,10 @@ object Subscription {
         if (p.members.isEmpty()) listOf(p) else p.members.map { m -> m.copy(name = "${p.name} [${m.name}]") }
     }
 
-    fun sections(profiles: List<Profile>): List<Section> {
+    fun sections(profiles: List<Profile>, title: (Group) -> String = { it.name }): List<Section> {
         if (profiles.none { it.placeholder }) {
             return profiles.groupBy { it.group }.toSortedMap(compareBy { it.ordinal }).entries
-                .mapIndexed { i, (g, items) -> Section(if (i == 0 && items.size == 1 && items[0].name == g.title) "" else g.title, items) }
+                .mapIndexed { i, (g, items) -> Section(if (i == 0 && items.size == 1 && items[0].name == title(g)) "" else title(g), items) }
         }
         val out = mutableListOf<Section>()
         var head: Profile? = null

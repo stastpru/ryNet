@@ -88,6 +88,8 @@ class SettingsActivity : ComponentActivity() {
             route == APPEARANCE -> AppearanceScreen(settings, onChange = ::change, onBack = ::finish)
 
             route == DIAG -> DiagScreen(settings, VpnState.load(this).status == Status.On, onChange = ::change, onBack = ::finish)
+            route == PLUGINS -> PluginsScreen(onOpen = { open(PLUGIN + it) }, onBack = ::finish, incoming = remember { intent.data })
+            route.startsWith(PLUGIN) -> PluginScreen(route.removePrefix(PLUGIN), onBack = ::finish)
         }
     }
 
@@ -101,6 +103,8 @@ class SettingsActivity : ComponentActivity() {
         private const val EXTRA_SET_LINK = "set-link"
         private const val DIAG = "diag"
         private const val APPEARANCE = "appearance"
+        private const val PLUGINS = "plugins"
+        private const val PLUGIN = "plugin:"
 
         fun page(p: SettingsPage): String = PAGE + p.name
 
@@ -109,6 +113,11 @@ class SettingsActivity : ComponentActivity() {
         fun appearance(ctx: Context): Intent = intent(ctx, APPEARANCE)
 
         fun diag(ctx: Context): Intent = intent(ctx, DIAG)
+
+        fun plugins(ctx: Context): Intent = intent(ctx, PLUGINS)
+
+        fun installPlugin(ctx: Context, file: android.net.Uri): Intent =
+            intent(ctx, PLUGINS).setData(file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
         fun importSet(ctx: Context, link: String): Intent = intent(ctx, RULES).putExtra(EXTRA_SET_LINK, link)
     }

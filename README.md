@@ -24,6 +24,9 @@ VMess AEAD · Trojan · Hysteria 2 · Shadowsocks (AEAD и 2022) · SOCKS · HTT
 
 ClientHello совпадает с uTLS: Chrome, Firefox, Safari, iOS, Edge.
 
+Плагинами: TUIC, Mullvad, simple-obfs.
+Как написать свой — [plugins.rynet.app](https://plugins.rynet.app).
+
 Работает через TUN или как локальный SOCKS5/HTTP-прокси, для серверов есть `rynet-cli`.
 
 ## Сборка
@@ -33,6 +36,7 @@ ClientHello совпадает с uTLS: Chrome, Firefox, Safari, iOS, Edge.
 | [`core`](core) | ядро на Rust |
 | [`android`](android) | приложение для Android и Android TV (Kotlin, Jetpack Compose) |
 | [`desktop-qt`](desktop-qt) | приложение для Linux и Windows (Qt Quick) |
+| [`plugins`](plugins) | SDK плагинов и сами плагины (WebAssembly) |
 
 Нужны Rust (stable; для Android ещё nightly с `rust-src`), JDK 21, Android SDK и NDK 29.0.14206865,
 для ПК — Qt 6.8+ и CMake.

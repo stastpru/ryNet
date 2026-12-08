@@ -5,6 +5,7 @@ package dev.yzewe.rynet.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,20 +32,21 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import kotlinx.coroutines.delay
 
 class Snackbars {
     internal var current by mutableStateOf<Msg?>(null)
 
-    internal data class Msg(val title: String, val body: String, val copy: Boolean = true, val id: Long = System.nanoTime())
+    internal data class Msg(@StringRes val title: Int, val body: String, val copy: Boolean = true, val id: Long = System.nanoTime())
 
-    fun error(body: String) = show(tr("Ошибка", "Error"), body)
+    fun error(body: String) = show(R.string.snackbar_error, body)
     fun notice(body: String) {
-        current = Msg(tr("Готово", "Done"), body, copy = false)
+        current = Msg(R.string.snackbar_done, body, copy = false)
     }
-    fun show(title: String, body: String) {
+    fun show(@StringRes title: Int, body: String) {
         current = Msg(title, body)
     }
 }
@@ -92,7 +94,7 @@ fun BoxScope.SnackbarHost(s: Snackbars) {
                                 visible = false
                             },
                             colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)
-                        ) { Text(tr("Скопировать", "Copy")) }
+                        ) { Text(stringResource(R.string.snackbar_copy)) }
                     }
                     )
             } else {

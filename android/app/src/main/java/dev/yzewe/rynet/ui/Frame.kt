@@ -22,6 +22,11 @@ import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -35,11 +40,33 @@ import dev.yzewe.rynet.data.UiDebug
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun ComponentActivity.AppFrame(settings: Settings, content: @Composable () -> Unit) {
-    val dark = when (settings.theme) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark, ThemeMode.Amoled -> true
+    val wanted = ThemeLook(
+        when (settings.theme) {
+            ThemeMode.System -> isSystemInDarkTheme()
+            ThemeMode.Light -> false
+            ThemeMode.Dark, ThemeMode.Amoled -> true
+        },
+        settings.theme == ThemeMode.Amoled,
+        settings.wallpaperColors,
+        settings.seedColor
+    )
+    var applied by remember { mutableStateOf(wanted) }
+    var shot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val fade = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(wanted) {
+        if (wanted == applied) return@LaunchedEffect
+        val bitmap = window.snapshot()
+        if (bitmap != null) {
+            shot = bitmap.asImageBitmap()
+            fade.snapTo(1f)
+        }
+        applied = wanted
+        if (bitmap != null) {
+            fade.animateTo(0f, androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            shot = null
+        }
     }
+    val dark = applied.dark
     SideEffect {
         val bar = if (dark) {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -56,7 +83,7 @@ fun ComponentActivity.AppFrame(settings: Settings, content: @Composable () -> Un
     }
     UiDebug.enabled = settings.uiDebug
     if (settings.uiDebug) ScreenReport()
-    RynetTheme(dynamic = settings.wallpaperColors, dark = dark, amoled = settings.theme == ThemeMode.Amoled, seed = settings.seedColor) {
+    RynetTheme(dynamic = applied.dynamic, dark = dark, amoled = applied.amoled, seed = applied.seed, animate = shot == null) {
         val snackbars = remember { Snackbars() }
         val tv = remember { isTv(this) }
         CompositionLocalProvider(
@@ -71,8 +98,30 @@ fun ComponentActivity.AppFrame(settings: Settings, content: @Composable () -> Un
             Box(Modifier.fillMaxSize().background(page)) {
                 content()
                 SnackbarHost(snackbars)
+                shot?.let {
+                    androidx.compose.foundation.Image(
+                        it,
+                        null,
+                        Modifier.fillMaxSize().graphicsLayer { alpha = fade.value },
+                        contentScale = androidx.compose.ui.layout.ContentScale.FillBounds
+                    )
+                }
             }
         }
+    }
+}
+
+private data class ThemeLook(val dark: Boolean, val amoled: Boolean, val dynamic: Boolean, val seed: Int)
+
+private suspend fun android.view.Window.snapshot(): android.graphics.Bitmap? {
+    if (android.os.Build.VERSION.SDK_INT < 26) return null
+    val view = decorView
+    if (view.width <= 0 || view.height <= 0) return null
+    val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+    return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        android.view.PixelCopy.request(this, bitmap, { result ->
+            cont.resume(if (result == android.view.PixelCopy.SUCCESS) bitmap else null) { _, _, _ -> }
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
     }
 }
 

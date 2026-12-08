@@ -16,6 +16,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,6 +53,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,14 +66,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
@@ -83,7 +86,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +98,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.CornerRounding
@@ -105,8 +112,7 @@ import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.Status
 import dev.yzewe.rynet.data.VpnState
-import dev.yzewe.rynet.tr
-import kotlin.random.Random
+import kotlinx.coroutines.launch
 
 @Composable
 fun GrainHomeScreen(
@@ -118,11 +124,72 @@ fun GrainHomeScreen(
 ) {
     val c = MaterialTheme.colorScheme
     val on = d.vpn.status == Status.On && !d.vpn.failing
-    val glow by animateFloatAsState(if (on) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "glow")
+    var held by remember { mutableStateOf(false) }
+    val glow by animateFloatAsState(if (on || held) 1f else 0f, MaterialTheme.motionScheme.slowEffectsSpec(), label = "glow")
     val menu = remember { SlideMenuState() }
+    val res = LocalResources.current
     val field = remember { BlobField() }
+    val reveal = remember { Animatable(if (on) 1f else 0f) }
+    var leaving by remember { mutableStateOf(false) }
+    val prev = remember { arrayOf(d.vpn.status) }
+    LaunchedEffect(d.vpn.status) {
+        val was = prev[0]
+        prev[0] = d.vpn.status
+        held = d.vpn.status == Status.Connecting && (held || was == Status.On && !leaving)
+        if (d.vpn.status != Status.On) leaving = false
+    }
+    LaunchedEffect(leaving) {
+        if (!leaving) return@LaunchedEffect
+        kotlinx.coroutines.delay(4000)
+        leaving = false
+    }
+    val toggle = {
+        if (d.vpn.status == Status.On) leaving = true
+        act.onToggle()
+    }
+    var orbR by remember { mutableStateOf(0f) }
+    LaunchedEffect(held || on && !leaving) {
+        if (held || on && !leaving) {
+            reveal.animateTo(1f, tween(1500, easing = CubicBezierEasing(0.15f, 0.55f, 0.3f, 1f)))
+        } else {
+            reveal.animateTo(0f, tween(950, easing = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)))
+        }
+    }
+    val wave = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            snapshotFlow { held }.first { it }
+            do {
+                wave.snapTo(0f)
+                wave.animateTo(1f, tween(1900, easing = LinearEasing))
+                wave.snapTo(0f)
+                if (held) kotlinx.coroutines.delay(800)
+            } while (held)
+            wave.snapTo(0f)
+        }
+    }
+    val settled = LocalSchemeTarget.current ?: c
+    val dots = remember(settled) { Look(settled, 1f) }
+    val grid = remember { DotGrid() }
+    val blend = remember { Animatable(1f) }
+    var seen by remember { mutableStateOf(settled) }
+    LaunchedEffect(settled) {
+        if (settled == seen) return@LaunchedEffect
+        seen = settled
+        blend.snapTo(0f)
+        blend.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
+    }
+    val density = LocalDensity.current.density
+    var origin by remember { mutableStateOf(Offset.Unspecified) }
+    var orbAt by remember { mutableStateOf(Offset.Unspecified) }
+    LaunchedEffect(orbR > 0f && d.bg == HomeBg.Dots) {
+        if (orbR <= 0f || d.bg != HomeBg.Dots) return@LaunchedEffect
+        kotlinx.coroutines.delay(800)
+        val from = if (orbAt.isSpecified && origin.isSpecified) orbAt - origin else return@LaunchedEffect
+        if (grid.count > 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { grid.warm(from, orbR, density) }
+    }
     val look = Look(c, glow)
-    Box(modifier.fillMaxSize().grainBackground(look, field, d.bg)) {
+    Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }.grainBackground(look, field, d.bg, grid, dots, DotMotion({ reveal.value }, { if (orbAt.isSpecified && origin.isSpecified) orbAt - origin else Offset.Unspecified }, { orbR }, { blend.value }, { wave.value }))) {
         Column(if (pane) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) {
             Bar(act.onSpeed.takeIf { d.profile?.supported == true }, act.onSettings, look)
             Column(Modifier.padding(horizontal = 16.dp)) {
@@ -133,16 +200,16 @@ fun GrainHomeScreen(
                 }
                 AnimatedVisibility(d.geoWarn, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     AlertBar(
-                        tr("Списки российских сайтов не загружены: российские сайты пока идут через сервер", "Russian site lists are not loaded: Russian sites go through the server for now"),
+                        stringResource(R.string.home_geo_missing),
                         null,
-                        if (d.geoBusy) tr("Загрузка…", "Downloading…") else tr("Скачать", "Download")
+                        if (d.geoBusy) stringResource(R.string.home_geo_loading) else stringResource(R.string.home_geo_download)
                     ) { if (!d.geoBusy) act.onGeoDownload() }
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val size = minOf(maxWidth * 0.56f, maxHeight * 0.5f).coerceIn(if (pane) 120.dp else 168.dp, 260.dp)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    GrainOrb(d.vpn.status, d.vpn.failing, act.onToggle, size, look)
+                    GrainOrb(d.vpn.status, d.vpn.failing, toggle, size, look, Modifier.onGloballyPositioned { orbAt = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f); orbR = it.size.width / 2f })
                     Spacer(Modifier.height(36.dp))
                     GrainStatus(d, act, clock, look)
                 }
@@ -150,7 +217,7 @@ fun GrainHomeScreen(
             Column(Modifier.padding(horizontal = 8.dp)) {
                 AnimatedVisibility(d.chain, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Box(Modifier.padding(start = 8.dp)) {
-                        ViaChip(d.via, d.vpn.status == Status.On, menu, { listOf(chainItem(d)) }, {
+                        ViaChip(d.via, d.vpn.status == Status.On, menu, { listOf(chainItem(res, d)) }, {
                             act.onChainSwitch(it.checked == true)
                             if (it.checked == false) menu.close()
                         }, act.onChain)
@@ -159,7 +226,7 @@ fun GrainHomeScreen(
                 if (!pane || d.chain) {
                     GrainServerCard(
                         d, on, look, menu,
-                        { listOf(chainItem(d)) + d.quickServers() },
+                        { listOf(chainItem(res, d)) + d.quickServers() },
                         { if (it.id == CHAIN_ITEM) act.onChainSwitch(it.checked == true) else act.onPickServer(it.id) },
                         act.onServers
                     )
@@ -209,12 +276,10 @@ private class BlobField {
     private val bitmap = Bitmap.createBitmap(BW, BH, Bitmap.Config.ARGB_8888)
     private val canvas = android.graphics.Canvas(bitmap)
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private val px = IntArray(BW * BH)
+    val px = IntArray(BW * BH)
     private val tmp = IntArray(BW * BH)
     private var key: List<Int>? = null
     val image = bitmap.asImageBitmap()
-    private val maskBitmap = Bitmap.createBitmap(BW, BH, Bitmap.Config.ARGB_8888)
-    val mask = maskBitmap.asImageBitmap()
 
     fun update(base: Int, tints: IntArray, halo: IntArray, haloR: Float) {
         val k = listOf(base, haloR.toBits()) + tints.toList() + halo.toList()
@@ -239,17 +304,7 @@ private class BlobField {
             blur(tmp, px, BW, BH, 8, false)
         }
         bitmap.setPixels(px, 0, BW, 0, 0, BW, BH)
-        val br = base shr 16 and 0xFF
-        val bg = base shr 8 and 0xFF
-        val bb = base and 0xFF
-        for (i in px.indices) {
-            val p = px[i]
-            val diff = kotlin.math.abs((p shr 16 and 0xFF) - br) + kotlin.math.abs((p shr 8 and 0xFF) - bg) + kotlin.math.abs((p and 0xFF) - bb)
-            tmp[i] = (diff * 3).coerceAtMost(255) shl 24
-        }
-        maskBitmap.setPixels(tmp, 0, BW, 0, 0, BW, BH)
         image.prepareToDraw()
-        mask.prepareToDraw()
     }
 
     private fun blur(src: IntArray, dst: IntArray, w: Int, h: Int, r: Int, across: Boolean) {
@@ -329,7 +384,6 @@ private class Look(c: ColorScheme, val glow: Float) {
     val haloIn = if (dark) mix(fig(74, 64, 84, 0.28f), fig(247, 160, 74, 0.24f)) else mix(fig(222, 204, 200, 0.42f), fig(247, 160, 74, 0.22f))
     val haloMid = if (dark) mix(fig(57, 50, 65, 0.14f), fig(232, 71, 143, 0.16f)) else mix(fig(222, 204, 200, 0.2f), fig(232, 71, 143, 0.14f))
     val haloR = 130f + 20f * glow
-    val grain = if (dark) 0.5f else 0.4f
 
     val button = c.card
     val shade = Color.Black.copy(alpha = if (dark) 0.6f else 0.25f)
@@ -346,60 +400,65 @@ private class Look(c: ColorScheme, val glow: Float) {
     val ping = if (dark) mix(fig(168, 160, 169), fig(242, 181, 128)) else mix(fig(99, 86, 91), fig(176, 96, 30))
 }
 
-private const val NOISE = 256
-
-private val grainTexture by lazy {
-    val rnd = java.util.Random(7)
-    val px = IntArray(NOISE * NOISE) {
-        val a = rnd.nextInt(60)
-        if (rnd.nextBoolean()) (a shl 24) or 0xFFFFFF else a shl 24
-    }
-    Bitmap.createBitmap(px, NOISE, NOISE, Bitmap.Config.ARGB_8888).asImageBitmap()
-}
-
-private fun grainBrush(scale: Float): ShaderBrush = object : ShaderBrush() {
-    override fun createShader(size: Size) = ImageShader(grainTexture, TileMode.Repeated, TileMode.Repeated).apply {
-        setLocalMatrix(android.graphics.Matrix().apply { setScale(scale, scale) })
-    }
-}
-
 @Composable
 internal fun HomeBgSample(bg: HomeBg, modifier: Modifier = Modifier) {
     val field = remember { BlobField() }
     val look = Look(MaterialTheme.colorScheme, 1f)
-    Box(modifier.grainBackground(look, field, bg))
+    val settled = LocalSchemeTarget.current
+    val dots = remember(settled) { settled?.let { Look(it, 1f) } }
+    val grid = remember { DotGrid() }
+    val blend = remember { Animatable(1f) }
+    var seen by remember { mutableStateOf(settled) }
+    LaunchedEffect(settled) {
+        if (settled == seen) return@LaunchedEffect
+        seen = settled
+        blend.snapTo(0f)
+        blend.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
+    }
+    Box(modifier.grainBackground(look, field, bg, grid, dots ?: look, DotMotion(blend = { blend.value })))
 }
 
-private fun Modifier.grainBackground(look: Look, field: BlobField, bg: HomeBg): Modifier = drawBehind {
+private class DotMotion(
+    val reveal: () -> Float = { 1f },
+    val center: () -> Offset = { Offset.Unspecified },
+    val core: () -> Float = { 0f },
+    val blend: () -> Float = { 1f },
+    val wave: () -> Float = { 0f }
+)
+
+private fun Modifier.grainBackground(look: Look, field: BlobField, bg: HomeBg, grid: DotGrid, dots: Look, motion: DotMotion): Modifier = drawBehind {
     if (bg == HomeBg.Plain) {
         drawRect(look.bg)
         return@drawBehind
     }
-    field.update(look.bg.toArgb(), look.blobs, intArrayOf(look.haloIn.toArgb(), look.haloMid.toArgb(), look.haloMid.copy(alpha = 0f).toArgb()), look.haloR + 60f)
+    val shape = if (bg == HomeBg.Dots) dots else look
+    field.update(shape.bg.toArgb(), shape.blobs, intArrayOf(shape.haloIn.toArgb(), shape.haloMid.toArgb(), shape.haloMid.copy(alpha = 0f).toArgb()), shape.haloR + 60f)
     val sx = size.width / FW
     val sy = size.height / FH
     val src = androidx.compose.ui.unit.IntSize(BW, BH)
     val dst = androidx.compose.ui.unit.IntOffset((-MARGIN * sx).toInt(), (-MARGIN * sy).toInt())
     val dstSize = androidx.compose.ui.unit.IntSize(((FW + 2 * MARGIN) * sx).toInt(), ((FH + 2 * MARGIN) * sy).toInt())
-    drawImage(field.image, srcSize = src, dstOffset = dst, dstSize = dstSize, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
-    if (bg == HomeBg.Smooth) return@drawBehind
-    drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset.Zero, size), androidx.compose.ui.graphics.Paint())
-    drawRect(grainBrush(density * 0.9f), alpha = look.grain)
-    drawImage(field.mask, srcSize = src, dstOffset = dst, dstSize = dstSize, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-    drawContext.canvas.restore()
+    if (bg == HomeBg.Smooth) {
+        drawImage(field.image, srcSize = src, dstOffset = dst, dstSize = dstSize, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+        return@drawBehind
+    }
+    drawRect(look.bg)
+    grid.build(size.width, size.height, density, shape.bg, shape.dark, src, dst, dstSize, shape.blobs.toList()) { x, y -> Color(field.px[y * BW + x]) }
+    val from = motion.center().takeIf { it.isSpecified } ?: Offset(size.width / 2, size.height * 0.42f)
+    drawBackgroundDots(grid, from, motion.reveal(), shape.bg, motion.core(), motion.blend(), motion.wave())
 }
 
 @Composable
 private fun Bar(onSpeed: (() -> Unit)?, onSettings: () -> Unit, look: Look) {
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.dp)) {
-            if (onSpeed != null) BarButton(Glyph.Speed, tr("Скорость", "Speed"), look, onSpeed)
+            if (onSpeed != null) BarButton(Glyph.Speed, stringResource(R.string.home_speed), look, onSpeed)
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_shield), null, tint = look.icon, modifier = Modifier.size(24.dp))
             Text("ryNet", color = look.icon, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 2.dp))
         }
-        BarButton(Glyph.Settings, tr("Настройки", "Settings"), look, onSettings)
+        BarButton(Glyph.Settings, stringResource(R.string.home_settings), look, onSettings)
     }
 }
 
@@ -429,13 +488,22 @@ private val Scallop: RoundedPolygon by lazy { RoundedPolygon.star(20, radius = 1
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun GrainOrb(status: Status, failing: Boolean, onClick: () -> Unit, size: Dp, look: Look) {
+private fun GrainOrb(status: Status, failing: Boolean, onClick: () -> Unit, size: Dp, look: Look, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val on = status == Status.On && !failing
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.94f else 1f, spring(0.5f, 500f), label = "orbPress")
+    val press by animateFloatAsState(if (pressed) 0.97f else 1f, spring(0.6f, 500f), label = "orbPress")
+    val bounce = remember { Animatable(1f) }
+    var was by remember { mutableStateOf(on) }
+    LaunchedEffect(on) {
+        if (on && !was) {
+            bounce.animateTo(1.05f, tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+            bounce.animateTo(1f, spring(0.55f, 180f))
+        }
+        was = on
+    }
     val fill = look.orbFill
     val line by animateColorAsState(
         when {
@@ -464,22 +532,23 @@ private fun GrainOrb(status: Status, failing: Boolean, onClick: () -> Unit, size
             shake.animateTo(0f, tween(520))
         }
     }
+    val action = stringResource(if (status == Status.On) R.string.orb_disconnect else R.string.orb_connect)
     val path = remember { Path() }
     val unit = remember { Scallop.toPath().asComposePathSafe() }
     val view = LocalView.current
     Box(
-        Modifier
+        modifier
             .size(size)
             .graphicsLayer {
-                scaleX = press
-                scaleY = press
+                scaleX = press * bounce.value
+                scaleY = press * bounce.value
                 translationX = shake.value * 14f * kotlin.math.sin(shake.value * 26f)
             }
             .clickable(src, indication = null, role = Role.Button) {
                 view.haptic(if (status == Status.On) Haptic.ToggleOff else Haptic.ToggleOn)
                 onClick()
             }
-            .semantics { contentDescription = if (status == Status.On) tr("Отключить", "Disconnect") else tr("Подключить", "Connect") },
+            .semantics { contentDescription = action },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -507,10 +576,10 @@ private fun GrainStatus(d: HomeData, act: HomeActions, clock: State<Long>, look:
     val c = MaterialTheme.colorScheme
     val vpn: VpnState = d.vpn
     val title = when (vpn.status) {
-        Status.On -> if (vpn.failing) tr("Сервер не отвечает", "The server does not respond") else tr("Подключено", "Connected")
-        Status.Connecting -> if (vpn.waiting) tr("Жду сеть…", "Waiting for network…") else tr("Подключение…", "Connecting…")
-        Status.Error -> tr("Не удалось подключиться", "Couldn't connect")
-        Status.Off -> tr("Не подключено", "Not connected")
+        Status.On -> stringResource(if (vpn.failing) R.string.home_no_response else R.string.status_on)
+        Status.Connecting -> stringResource(if (vpn.waiting) R.string.home_waiting_network else R.string.status_connecting)
+        Status.Error -> stringResource(R.string.home_failed)
+        Status.Off -> stringResource(R.string.home_not_connected)
     }
     val on = vpn.status == Status.On && !vpn.failing
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
@@ -530,25 +599,44 @@ private fun GrainStatus(d: HomeData, act: HomeActions, clock: State<Long>, look:
                 }
             }
             Text(
-                if (since != null) d.title + " · " + uptime((clock.value - since).coerceAtLeast(0)) else d.title,
+                if (since != null) d.title + " · " + uptime(LocalResources.current, (clock.value - since).coerceAtLeast(0)) else d.title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
                 color = look.sub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        when {
-            vpn.status == Status.On && vpn.failing -> RetryActions(act.onReconnect, act.onServers, Modifier.padding(top = 16.dp))
-            vpn.status == Status.Error -> ConnectError(vpn.error, act.onToggle, act.onServers, Modifier.padding(top = 16.dp))
-            vpn.error != null && vpn.status != Status.Off -> Text(
-                vpn.error,
-                style = MaterialTheme.typography.labelLarge,
-                color = c.error,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+        val tail = when {
+            vpn.status == Status.On && vpn.failing -> Tail(TailKind.Retry, null)
+            vpn.status == Status.Error -> Tail(TailKind.Error, vpn.error)
+            vpn.error != null && vpn.status != Status.Off -> Tail(TailKind.Text, vpn.error)
+            else -> Tail(TailKind.None, null)
+        }
+        val motion = MaterialTheme.motionScheme
+        val size = motion.slowSpatialSpec<IntSize>()
+        val show = motion.defaultEffectsSpec<Float>()
+        val hide = motion.slowEffectsSpec<Float>()
+        AnimatedContent(
+            tail,
+            contentKey = { it.kind },
+            contentAlignment = Alignment.TopCenter,
+            transitionSpec = { fadeIn(show) togetherWith fadeOut(hide) using SizeTransform(clip = false) { _, _ -> size } },
+            label = "statusTail"
+        ) { t ->
+            when (t.kind) {
+                TailKind.Retry -> RetryActions(act.onReconnect, act.onServers, Modifier.padding(top = 16.dp))
+                TailKind.Error -> ConnectError(t.text, act.onToggle, act.onServers, Modifier.padding(top = 16.dp))
+                TailKind.Text -> Text(
+                    t.text.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                TailKind.None -> Spacer(Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -580,7 +668,7 @@ private fun GrainServerCard(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    profile?.name ?: tr("Выберите сервер", "Choose a server"),
+                    profile?.name ?: stringResource(R.string.home_choose_server),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = look.name,
                     maxLines = 1,
@@ -589,7 +677,7 @@ private fun GrainServerCard(
                 if (profile != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val second = when {
-                            d.autoOn -> listOf(tr("авто", "auto"), d.autoSub.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
+                            d.autoOn -> listOf(stringResource(R.string.home_auto), d.autoSub.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
                             on && d.exit != null -> d.exit.ip
                             d.info == ServerInfo.Description -> profile.description ?: profile.kind
                             d.info == ServerInfo.Protocol -> profile.kind
@@ -612,7 +700,7 @@ private fun GrainServerCard(
                         if (d.pingWaiting) {
                             LoadingIndicator(Modifier.size(20.dp), color = c.primary)
                         } else if (d.ping != null && d.ping != Pings.FAILED) {
-                            Chip(Glyph.Bolt, if (d.ping >= 0) tr("${d.ping} мс", "${d.ping} ms") else "—", if (d.ping >= 0) look.ping else muted)
+                            Chip(Glyph.Bolt, if (d.ping >= 0) stringResource(R.string.home_ping_ms, d.ping) else "—", if (d.ping >= 0) look.ping else muted)
                         }
                     }
                 }
@@ -631,3 +719,7 @@ private fun Chip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
         Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+private enum class TailKind { None, Retry, Error, Text }
+
+private data class Tail(val kind: TailKind, val text: String?)

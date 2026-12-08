@@ -25,6 +25,8 @@ object Native {
 
     external fun stop(handle: Long)
 
+    external fun plugins(op: String, arg: String, bytes: ByteArray?): String
+
     external fun reconfigure(
         service: VpnService,
         handle: Long,
@@ -74,6 +76,8 @@ object Native {
     ): String
 
     external fun countries(service: VpnService?, config: String, remarks: String, parallel: Int, timeoutMs: Int, tune: String): String
+
+    external fun services(service: VpnService?, config: String, remarks: String, timeoutMs: Int, tune: String): String
 
     external fun speedtest(service: VpnService?, config: String, remarks: String, tune: String, sink: SpeedSink): String
 

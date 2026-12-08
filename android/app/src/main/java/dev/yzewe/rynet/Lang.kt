@@ -1,25 +1,24 @@
 package dev.yzewe.rynet
 
+import android.app.LocaleManager
+import android.content.Context
+import android.os.Build
+import android.os.LocaleList
 import java.util.Locale
 
 object Lang {
-    private val RUSSIAN = setOf("ru", "be", "kk")
+    private val NEAR_RUSSIAN = setOf("be", "kk")
 
-    val ru: Boolean get() = Locale.getDefault().language in RUSSIAN
+    val ru: Boolean get() = Locale.getDefault().language == "ru"
 
     val locale: Locale get() = if (ru) Locale.forLanguageTag("ru") else Locale.ENGLISH
-}
 
-fun tr(ru: String, en: String): String = if (Lang.ru) ru else en
-
-fun plural(n: Int, one: String, few: String, many: String, en: String, enMany: String = en + "s"): String {
-    if (!Lang.ru) return "$n ${if (n == 1) en else enMany}"
-    val m10 = n % 10
-    val m100 = n % 100
-    val w = when {
-        m10 == 1 && m100 != 11 -> one
-        m10 in 2..4 && m100 !in 12..14 -> few
-        else -> many
+    fun adopt(ctx: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val lm = ctx.getSystemService(LocaleManager::class.java) ?: return
+        if (!lm.applicationLocales.isEmpty) return
+        val system = lm.systemLocales
+        if (system.isEmpty || system[0].language !in NEAR_RUSSIAN) return
+        lm.applicationLocales = LocaleList.forLanguageTags("ru")
     }
-    return "$n $w"
 }

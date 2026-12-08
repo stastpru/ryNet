@@ -2,6 +2,7 @@
 
 package dev.yzewe.rynet.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -135,6 +136,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -166,8 +170,7 @@ import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.Group
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.SubClient
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -185,24 +188,26 @@ enum class SettingsPage(val icon: ImageVector, val shape: RoundedPolygon) {
     Subscription(Glyph.Link, MaterialShapes.Clover4Leaf),
     App(Glyph.Palette, RoundedHexagon);
 
-    val title: String
+    @get:StringRes
+    val title: Int
         get() = when (this) {
-            Network -> tr("Сеть", "Network")
-            Servers -> tr("Серверы", "Servers")
-            Ping -> tr("Пинг и проверка", "Ping and checks")
-            Auto -> tr("Автовыбор", "Auto select")
-            Subscription -> tr("Подписки", "Subscriptions")
-            App -> tr("Приложение", "App")
+            Network -> R.string.settings_page_network
+            Servers -> R.string.settings_page_servers
+            Ping -> R.string.settings_page_ping
+            Auto -> R.string.settings_page_auto
+            Subscription -> R.string.settings_page_subscription
+            App -> R.string.settings_page_app
         }
 
-    val summary: String
+    @get:StringRes
+    val summary: Int
         get() = when (this) {
-            Network -> tr("Маршрутизация, DNS, обход блокировок", "Routing, DNS, anti-censorship")
-            Servers -> tr("Вид списка и сортировка", "List view and sorting")
-            Ping -> tr("Способ замера, контроль связи", "Measure method, connection monitor")
-            Auto -> tr("Лучший сервер, белые списки", "Best server, whitelists")
-            Subscription -> tr("Автообновление, клиент, HWID", "Auto-update, client, HWID")
-            App -> tr("Оформление, работа в фоне, резервная копия", "Look, background, backup")
+            Network -> R.string.settings_page_network_summary
+            Servers -> R.string.settings_page_servers_summary
+            Ping -> R.string.settings_page_ping_summary
+            Auto -> R.string.settings_page_auto_summary
+            Subscription -> R.string.settings_page_subscription_summary
+            App -> R.string.settings_page_app_summary
         }
 }
 
@@ -216,10 +221,10 @@ fun SettingsScreen(
     onDiag: () -> Unit,
     onBack: () -> Unit
 ) {
-    PageScaffold(tr("Настройки", "Settings"), onBack, bottom = 32.dp) {
+    PageScaffold(stringResource(R.string.settings_title), onBack, bottom = 32.dp) {
         item {
             Column {
-                Group(SettingsPage.entries.map { page -> Item(page.icon, page.shape, page.title, page.summary) { onPage(page) } }, circles = true)
+                Group(SettingsPage.entries.map { page -> Item(page.icon, page.shape, stringResource(page.title), stringResource(page.summary)) { onPage(page) } }, circles = true)
             }
         }
         item {
@@ -234,13 +239,13 @@ fun SettingsTab(version: String, onPage: (SettingsPage) -> Unit, onDiag: () -> U
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
             Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp)) {
                 Text(
-                    tr("Настройки", "Settings"),
+                    stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.displaySmall,
                     maxLines = 1,
                     modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 20.dp)
                 )
                 Column {
-                    Group(SettingsPage.entries.map { page -> Item(page.icon, page.shape, page.title, page.summary) { onPage(page) } }, circles = true)
+                    Group(SettingsPage.entries.map { page -> Item(page.icon, page.shape, stringResource(page.title), stringResource(page.summary)) { onPage(page) } }, circles = true)
                 }
             }
             Spacer(Modifier.height(40.dp))
@@ -291,7 +296,7 @@ private fun FooterBand(version: String, onDiag: () -> Unit, bottom: Dp) {
     ) {
         Text("ryNet", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = c.primary, maxLines = 1)
         Text(
-            tr("Версия $version", "Version $version"),
+            stringResource(R.string.settings_version, version),
             style = MaterialTheme.typography.bodyMedium,
             color = c.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
@@ -319,7 +324,7 @@ fun SettingsPageScreen(
             onPauseOrDispose {}
         }
     }
-    PageScaffold(page.title, onBack = onBack) {
+    PageScaffold(stringResource(page.title), onBack = onBack) {
         item {
             Column {
                 when (page) {
@@ -328,6 +333,8 @@ fun SettingsPageScreen(
                     SettingsPage.Network -> {
                         RoutingGroup(settings, onChange, onOpen)
                         NetworkGroup(settings, onChange)
+                        Header(stringResource(R.string.settings_network_other))
+                        Group(listOf(Item(Glyph.Extension, MaterialShapes.Cookie9Sided, stringResource(R.string.plugins_title), stringResource(R.string.plugins_entry_summary)) { ctx.startActivity(SettingsActivity.plugins(ctx)) }))
                     }
 
                     SettingsPage.Ping -> {
@@ -338,21 +345,21 @@ fun SettingsPageScreen(
                     SettingsPage.Auto -> AutoGroup(settings, onChange)
 
                     SettingsPage.Subscription -> {
-                        Header(tr("Обновление", "Updates"))
+                        Header(stringResource(R.string.settings_sub_updates))
                         Group(
                             listOf(
                                 Item(
                                     Glyph.Refresh,
                                     MaterialShapes.Cookie9Sided,
-                                    tr("Автообновление", "Auto-update"),
-                                    tr("Обновлять подписки в фоне", "Refresh subscriptions in the background"),
+                                    stringResource(R.string.settings_sub_auto_update),
+                                    stringResource(R.string.settings_sub_auto_update_summary),
                                     settings.autoUpdate
                                 ) { onChange(settings.copy(autoUpdate = !settings.autoUpdate)) },
                                 Item(
                                     Glyph.Bell,
                                     MaterialShapes.Cookie6Sided,
-                                    tr("Уведомления об обновлении", "Update notifications"),
-                                    tr("Показывать число серверов после обновления", "Show server count after an update"),
+                                    stringResource(R.string.settings_sub_notices),
+                                    stringResource(R.string.settings_sub_notices_summary),
                                     settings.refreshNotices
                                 ) { onChange(settings.copy(refreshNotices = !settings.refreshNotices)) }
                             )
@@ -363,15 +370,15 @@ fun SettingsPageScreen(
                                 Item(
                                     Glyph.Send,
                                     MaterialShapes.Cookie7Sided,
-                                    tr("Отправлять HWID", "Send HWID"),
-                                    tr("Передавать ID устройства для учёта лимита подключений", "Send device ID to track connection limits"),
+                                    stringResource(R.string.settings_sub_send_hwid),
+                                    stringResource(R.string.settings_sub_send_hwid_summary),
                                     settings.sendHwid
                                 ) { onChange(settings.copy(sendHwid = !settings.sendHwid)) },
                                 Item(
                                     Glyph.Smartphone,
                                     MaterialShapes.Square,
                                     "HWID",
-                                    settings.hwid.ifBlank { tr("$defaultHwid · по\u00A0умолчанию", "$defaultHwid · default") }
+                                    settings.hwid.ifBlank { stringResource(R.string.settings_sub_hwid_default, defaultHwid) }
                                 ) { hwidDialog = true }
                             )
                         )
@@ -380,76 +387,78 @@ fun SettingsPageScreen(
                     SettingsPage.App -> {
                         Group(
                             listOf(
-                                Item(Glyph.Palette, MaterialShapes.Flower, tr("Оформление", "Appearance"), tr("Тема, цвета и иконка", "Theme, colors and icon")) {
+                                Item(Glyph.Palette, MaterialShapes.Flower, stringResource(R.string.settings_app_appearance), stringResource(R.string.settings_app_appearance_summary)) {
                                     ctx.startActivity(SettingsActivity.appearance(ctx))
                                 }
                             )
                         )
-                        Header(tr("Работа", "Behavior"))
+                        Header(stringResource(R.string.settings_app_behavior))
+                        val pauseWifi = stringResource(R.string.settings_app_pause_wifi)
+                        val offScreen = stringResource(R.string.settings_app_off_screen)
                         Group(
                             top = {
                                 DropdownChecks(
                                     Glyph.TimerOff,
-                                    tr("Автопауза и отключение", "Auto-pause and disconnect"),
+                                    stringResource(R.string.settings_app_vpn_off),
                                     listOf(VPN_OFF_WIFI, VPN_OFF_LOCK),
                                     setOfNotNull(VPN_OFF_WIFI.takeIf { settings.wifiPause }, VPN_OFF_LOCK.takeIf { settings.lockOff }),
-                                    { if (it == VPN_OFF_WIFI) tr("Пауза в Wi-Fi", "Pause on Wi-Fi") else tr("Через 30 мин без экрана", "30 min after screen off") },
-                                    none = tr("Никогда", "Never")
+                                    { if (it == VPN_OFF_WIFI) pauseWifi else offScreen },
+                                    none = stringResource(R.string.settings_app_never)
                                 ) { o, on -> onChange(if (o == VPN_OFF_WIFI) settings.copy(wifiPause = on) else settings.copy(lockOff = on)) }
                             },
                             items = listOfNotNull(
                                 Item(
                                     Glyph.Power,
                                     MaterialShapes.Gem,
-                                    tr("Автоподключение при запуске", "Auto-connect on launch"),
-                                    tr("Включать VPN сразу после перезагрузки телефона", "Connect VPN right after phone reboot"),
+                                    stringResource(R.string.settings_app_autostart),
+                                    stringResource(R.string.settings_app_autostart_summary),
                                     settings.autostart
                                 ) { onChange(settings.copy(autostart = !settings.autostart)) },
                                 Item(
                                     Glyph.Awake,
                                     MaterialShapes.Cookie6Sided,
-                                    tr("Не засыпать в\u00A0фоне", "Stay awake in background"),
-                                    tr("Связь при выключенном экране, выше расход батареи", "Keeps connection off-screen, higher battery drain"),
+                                    stringResource(R.string.settings_app_background),
+                                    stringResource(R.string.settings_app_background_summary),
                                     settings.background
                                 ) { onChange(settings.copy(background = !settings.background)) },
                                 Item(
                                     Glyph.Remote,
                                     MaterialShapes.Burst,
-                                    tr("Внешнее управление", "External control"),
-                                    tr("Tasker и MacroDroid смогут включать и выключать VPN", "Tasker and MacroDroid can turn the VPN on and off"),
+                                    stringResource(R.string.settings_app_remote),
+                                    stringResource(R.string.settings_app_remote_summary),
                                     settings.remoteControl
                                 ) { onChange(settings.copy(remoteControl = !settings.remoteControl)) },
                                 Item(
                                     Glyph.Upload,
                                     MaterialShapes.Gem,
-                                    tr("Отправка логов", "Send logs"),
-                                    tr("Подробные отчёты помогут быстрее исправлять ошибки", "Detailed reports help fix bugs faster"),
+                                    stringResource(R.string.settings_app_send_logs),
+                                    stringResource(R.string.settings_app_send_logs_summary),
                                     settings.sendLogs
                                 ) { if (settings.sendLogs) onChange(settings.sendingLogs(false)) else sendDialog = true }
                             )
                         )
-                        Header(tr("Уведомление", "Notification"))
+                        Header(stringResource(R.string.settings_app_notification))
                         Group(
                             items = listOfNotNull(
                                 Item(
                                     Glyph.Bell,
                                     MaterialShapes.Cookie7Sided,
-                                    tr("Подробное уведомление", "Detailed notification"),
-                                    tr("Скорость и трафик прямо в уведомлении", "Speed and traffic right in the notification"),
+                                    stringResource(R.string.settings_app_notify_details),
+                                    stringResource(R.string.settings_app_notify_details_summary),
                                     settings.notifyDetails
                                 ) { onChange(settings.copy(notifyDetails = !settings.notifyDetails)) },
                                 Item(
                                     Glyph.Timer,
                                     MaterialShapes.Cookie9Sided,
-                                    tr("Live Update", "Live Update"),
-                                    tr("Показатель подключения в строке состояния", "Connection info in the status bar"),
+                                    stringResource(R.string.settings_app_live_update),
+                                    stringResource(R.string.settings_app_live_update_summary),
                                     settings.liveUpdate
                                 ) { onChange(settings.copy(liveUpdate = !settings.liveUpdate)) }.takeIf { android.os.Build.VERSION.SDK_INT >= Settings.LIVE_UPDATE_SDK },
                                 Item(
                                     Glyph.TimerOff,
                                     MaterialShapes.Cookie9Sided,
-                                    tr("Live Update выключен в системе", "Live Update is off in system settings"),
-                                    tr("Нажмите, чтобы разрешить его для ryNet", "Tap to allow it for ryNet"),
+                                    stringResource(R.string.settings_app_live_update_off),
+                                    stringResource(R.string.settings_app_live_update_off_summary),
                                     action = true
                                 ) {
                                     runCatching {
@@ -491,23 +500,24 @@ private const val VPN_OFF_LOCK = 2
 @Composable
 internal fun RoutingGroup(settings: Settings, onChange: (Settings) -> Unit, onOpen: (Screen) -> Unit) {
     val count = settings.rules.size + settings.sets.size + settings.userRules.lines().count { it.isNotBlank() && !it.trim().startsWith("#") }
+    val res = LocalResources.current
     ChoiceBlock(
-        tr("Маршрутизация", "Routing"),
+        stringResource(R.string.settings_routing),
         RoutingMode.selectable,
         settings.routing,
-        { it.title },
-        { it.summary }
+        { res.getString(it.title) },
+        { res.getString(it.summary) }
     ) { onChange(settings.copy(routing = it)) }
     Group(
         listOf(
             Item(
                 Glyph.Edit,
                 MaterialShapes.Pill,
-                tr("Правила", "Rules"),
+                stringResource(R.string.settings_rules),
                 when {
-                    count > 0 -> plural(count, "правило", "правила", "правил", "rule")
-                    settings.routing == RoutingMode.Direct -> tr("Какие сайты и приложения идут через VPN", "Which sites and apps use the VPN")
-                    else -> tr("Свои правила для сайтов и приложений", "Custom rules for sites and apps")
+                    count > 0 -> pluralStringResource(R.plurals.settings_rules_count, count, count)
+                    settings.routing == RoutingMode.Direct -> stringResource(R.string.settings_rules_direct)
+                    else -> stringResource(R.string.settings_rules_custom)
                 }
             ) { onOpen(Screen.Rules) }
         )
@@ -517,23 +527,24 @@ internal fun RoutingGroup(settings: Settings, onChange: (Settings) -> Unit, onOp
 @Composable
 private fun ServersGroup(settings: Settings, onChange: (Settings) -> Unit) {
     ServersPreview(settings)
-    ChoiceBlock(tr("Вид списка", "List view"), ServerView.entries, settings.view, { it.title }) { onChange(settings.copy(view = it)) }
+    val res = LocalResources.current
+    ChoiceBlock(stringResource(R.string.settings_servers_view), ServerView.entries, settings.view, { res.getString(it.title) }) { onChange(settings.copy(view = it)) }
     val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val shown = settings.grid.takeIf { it.fixed(width) != null } ?: dev.yzewe.rynet.data.ServerGrid.entries.first { it.columns == adaptiveColumns(width) }
-    ChoiceBlock(tr("Колонки", "Columns"), dev.yzewe.rynet.data.ServerGrid.entries.filter { it.columns != null && (it.columns < 3 || width >= 560) }, shown, { it.title }) { onChange(settings.copy(grid = it)) }
+    ChoiceBlock(stringResource(R.string.settings_servers_columns), dev.yzewe.rynet.data.ServerGrid.entries.filter { it.columns != null && (it.columns < 3 || width >= 560) }, shown, { res.getString(it.title) }) { onChange(settings.copy(grid = it)) }
     Group(
         items = listOf(
             Item(
                 Glyph.Flag,
                 MaterialShapes.Pill,
-                tr("Флаг по IP выхода", "Flag by exit IP"),
-                tr("Определяется через внешний сервис, точнее названия", "Detected via an external service, more accurate than the name"),
+                stringResource(R.string.settings_servers_exit_flag),
+                stringResource(R.string.settings_servers_exit_flag_summary),
                 settings.exitFlags
             ) { onChange(settings.copy(exitFlags = !settings.exitFlags)) }
         )
     )
-    ChoiceBlock(tr("Сортировка", "Sorting"), ServerSort.entries, settings.sort, { it.title }) { onChange(settings.copy(sort = it)) }
-    ChoiceBlock(tr("Подпись в карточке", "Card caption"), ServerInfo.entries, settings.serverInfo, { it.title }) { onChange(settings.copy(serverInfo = it)) }
+    ChoiceBlock(stringResource(R.string.settings_servers_sort), ServerSort.entries, settings.sort, { res.getString(it.title) }) { onChange(settings.copy(sort = it)) }
+    ChoiceBlock(stringResource(R.string.settings_servers_caption), ServerInfo.entries, settings.serverInfo, { res.getString(it.title) }) { onChange(settings.copy(serverInfo = it)) }
 }
 
 @Composable
@@ -545,11 +556,12 @@ private fun SubClientBlock(client: SubClient, headers: String, onChange: (SubCli
         delay(400)
         latest(SubClient.Custom, text.trim())
     }
+    val res = LocalResources.current
     ChoiceBlock(
-        tr("Клиент подписки", "Subscription client"),
+        stringResource(R.string.settings_sub_client),
         SubClient.entries,
         client,
-        { it.title },
+        { res.getString(it.title) },
         extra = { m ->
             Reveal(m == SubClient.Custom) {
                 TextField(
@@ -616,20 +628,21 @@ private fun Footer(version: String, onDiag: () -> Unit) {
     }
 }
 
-private val PreviewServers by lazy {
+private fun previewServers(res: android.content.res.Resources) =
     listOf(
-        Profile("fi", "Финляндия", "\uD83C\uDDEB\uD83C\uDDEE", Group.Main, "REALITY", true, emptyList(), description = tr("Хельсинки", "Helsinki")),
-        Profile("nl", "Нидерланды", "\uD83C\uDDF3\uD83C\uDDF1", Group.Main, "XHTTP", true, emptyList(), description = tr("Амстердам", "Amsterdam")),
-        Profile("de", "Германия", "\uD83C\uDDE9\uD83C\uDDEA", Group.Main, "gRPC", true, emptyList(), description = tr("Франкфурт", "Frankfurt")),
-        Profile("se", "Швеция", "\uD83C\uDDF8\uD83C\uDDEA", Group.Main, "Hysteria 2", true, emptyList(), description = tr("Стокгольм", "Stockholm"))
+        Profile("fi", res.getString(R.string.settings_preview_country_fi), "\uD83C\uDDEB\uD83C\uDDEE", Group.Main, "REALITY", true, emptyList(), description = res.getString(R.string.settings_preview_helsinki)),
+        Profile("nl", res.getString(R.string.settings_preview_country_nl), "\uD83C\uDDF3\uD83C\uDDF1", Group.Main, "XHTTP", true, emptyList(), description = res.getString(R.string.settings_preview_amsterdam)),
+        Profile("de", res.getString(R.string.settings_preview_country_de), "\uD83C\uDDE9\uD83C\uDDEA", Group.Main, "gRPC", true, emptyList(), description = res.getString(R.string.settings_preview_frankfurt)),
+        Profile("se", res.getString(R.string.settings_preview_country_se), "\uD83C\uDDF8\uD83C\uDDEA", Group.Main, "Hysteria 2", true, emptyList(), description = res.getString(R.string.settings_preview_stockholm))
     )
-}
 
 private val PreviewPings = mapOf("fi" to 91, "nl" to 48, "de" to 120, "se" to 63)
 
 @Composable
 private fun ServersPreview(settings: Settings) {
     val c = MaterialTheme.colorScheme
+    val res = LocalResources.current
+    val PreviewServers = remember(res) { previewServers(res) }
     fun order(list: List<Profile>) = when (settings.sort) {
         ServerSort.Ping -> list.sortedBy { PreviewPings[it.remarks] }
         ServerSort.Name -> list.sortedBy { it.name }
@@ -638,7 +651,7 @@ private fun ServersPreview(settings: Settings) {
     val groups = listOf(order(PreviewServers.take(2)), order(PreviewServers.drop(2)))
     val single = order(PreviewServers)
     val grouped = settings.view == ServerView.Groups
-    val titles = listOf(tr("Основные", "Main"), tr("Резерв", "Reserve"))
+    val titles = listOf(stringResource(R.string.settings_preview_main), stringResource(R.string.settings_preview_reserve))
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     BoxWithConstraints(
         Modifier
@@ -716,6 +729,7 @@ private fun Modifier.glide(): Modifier = composed {
 private fun LiveChipPreview(chip: LiveChip, onSelect: (LiveChip) -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val res = LocalResources.current
     var open by remember { mutableStateOf(false) }
     val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "liveTurn")
     GroupCard {
@@ -742,12 +756,12 @@ private fun LiveChipPreview(chip: LiveChip, onSelect: (LiveChip) -> Unit) {
                         Icon(androidx.compose.ui.res.painterResource(dev.yzewe.rynet.R.drawable.ic_shield), null, tint = c.onPrimary, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         androidx.compose.animation.AnimatedContent(chip, label = "liveChip") { k ->
-                            Text(k.example, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.onPrimary)
+                            Text(k.example(res), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.onPrimary)
                         }
                         Spacer(Modifier.width(4.dp))
                         Icon(Glyph.ArrowDown, null, tint = c.onPrimary, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn })
                     }
-                    PickMenu(open, LiveChip.entries, { it == chip }, { it.title }, { it.example }, ::liveChipIcon, onDismiss = { open = false }) {
+                    PickMenu(open, LiveChip.entries, { it == chip }, { res.getString(it.title) }, { it.example(res) }, ::liveChipIcon, onDismiss = { open = false }) {
                         open = false
                         if (it != chip) onSelect(it)
                     }

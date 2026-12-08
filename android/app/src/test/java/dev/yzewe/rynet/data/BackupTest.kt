@@ -27,15 +27,9 @@ class BackupTest {
         Subs.remove(ctx, "s1")
         val snap = Backup.read(file)
         assertEquals(setOf(Backup.Part.Routing, Backup.Part.Subs, Backup.Part.Network), snap.parts.keys)
-        val locale = java.util.Locale.getDefault()
-        try {
-            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru"))
-            assertEquals("1 подписка", snap.summary(Backup.Part.Subs))
-            java.util.Locale.setDefault(java.util.Locale.ENGLISH)
-            assertEquals("1 subscription", snap.summary(Backup.Part.Subs))
-        } finally {
-            java.util.Locale.setDefault(locale)
-        }
+        fun local(tag: String) = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(tag)) })
+        assertEquals("1 подписка", snap.summary(local("ru"), Backup.Part.Subs))
+        assertEquals("1 subscription", snap.summary(local("en"), Backup.Part.Subs))
         val (_, new) = Backup.apply(ctx, snap, setOf(Backup.Part.Routing, Backup.Part.Subs))
         assertEquals(RoutingMode.Smart, new.routing)
         assertTrue(new.fakeDns)

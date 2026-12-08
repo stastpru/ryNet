@@ -2,6 +2,7 @@
 
 package dev.yzewe.rynet.ui
 
+import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -68,9 +69,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.AutoSelect
 import dev.yzewe.rynet.data.AutoState
 import dev.yzewe.rynet.data.Candidate
@@ -80,24 +85,22 @@ import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subs
 import dev.yzewe.rynet.data.WhitelistMode
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private fun minutesLeft(next: Long, now: Long): String {
+private fun minutesLeft(ctx: Context, next: Long, now: Long): String {
     val m = ((next - now + 59_999) / 60_000).coerceAtLeast(0)
-    return if (m == 0L) tr("сейчас", "now") else tr("через $m мин", "in $m min")
+    return if (m == 0L) ctx.getString(R.string.auto_now) else ctx.getString(R.string.auto_in_min, m)
 }
 
-fun autoStatus(state: AutoState?, now: Long, live: Boolean): String? {
+fun autoStatus(ctx: Context, state: AutoState?, now: Long, live: Boolean): String? {
     val st = state ?: return null
     return when {
-        st.running -> tr("подбор сервера…", "picking a server")
+        st.running -> ctx.getString(R.string.auto_picking)
         st.at == 0L -> null
-        st.mode == NetMode.Whitelist -> tr("белые списки", "whitelists") + (if (live && st.next > 0) tr(" · проверка ", " · check ") + minutesLeft(st.next, now) else "")
-        st.mode == NetMode.Offline -> tr("напрямую ничего не открывается", "nothing opens directly")
-        else -> tr("обычный интернет", "open internet") + (if (st.total > 0) " · " + plural(st.total, "кандидат", "кандидата", "кандидатов", "candidate") else "")
+        st.mode == NetMode.Whitelist -> ctx.getString(R.string.auto_whitelists) + (if (live && st.next > 0) ctx.getString(R.string.auto_check_in, minutesLeft(ctx, st.next, now)) else "")
+        st.mode == NetMode.Offline -> ctx.getString(R.string.auto_offline)
+        else -> ctx.getString(R.string.auto_open_internet) + (if (st.total > 0) " · " + ctx.resources.getQuantityString(R.plurals.auto_candidates_n, st.total, st.total) else "")
     }
 }
 
@@ -116,9 +119,9 @@ fun AutoCard(on: Boolean, servers: Int, status: String?, onPick: () -> Unit, mod
         ShapeIcon(Glyph.Auto, MaterialShapes.Cookie9Sided, if (on) c.primary else c.primaryContainer, if (on) c.onPrimary else c.onPrimaryContainer)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(tr("Автовыбор", "Auto select"), color = content, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+            Text(stringResource(R.string.auto_title), color = content, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
             Text(
-                status?.takeIf { on } ?: (tr("все подписки", "all subscriptions") + if (servers > 0) " · " + plural(servers, "сервер", "сервера", "серверов", "server") else ""),
+                status?.takeIf { on } ?: (stringResource(R.string.auto_all_subscriptions) + if (servers > 0) " · " + pluralStringResource(R.plurals.auto_servers, servers, servers) else ""),
                 color = muted,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
@@ -143,16 +146,16 @@ fun AutoWhySheet(state: AutoState?, current: dev.yzewe.rynet.data.Selection?, on
     val st = state ?: AutoState()
     val list = rememberLazyListState()
     AppSheet(
-        title = tr("Почему этот сервер", "Why this server"),
+        title = stringResource(R.string.auto_why_title),
         onDismiss = onDismiss,
         topDivider = list.canScrollBackward,
         bottomDivider = list.canScrollForward,
         animateHeight = true,
         footer = {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircleIconButton(Glyph.Auto, tr("Настройки автовыбора", "Auto select settings"), onSettings, size = 56.dp, container = c.inner)
+                CircleIconButton(Glyph.Auto, stringResource(R.string.auto_settings), onSettings, size = 56.dp, container = c.inner)
                 PillButton(
-                    if (st.running) tr("Проверка…", "Checking…") else tr("Проверить сейчас", "Check now"),
+                    if (st.running) stringResource(R.string.auto_checking) else stringResource(R.string.auto_check_now),
                     onCheck,
                     Modifier.weight(1f),
                     enabled = !st.running,
@@ -174,7 +177,7 @@ fun AutoWhySheet(state: AutoState?, current: dev.yzewe.rynet.data.Selection?, on
             item(key = "net") { NetCard(st) }
             if (st.candidates.isNotEmpty()) {
                 item(key = "title") {
-                    Header(tr("Кандидаты", "Candidates") + if (st.total > 0) tr(" · ${st.candidates.count { it.pool }} из ${st.total}", " · ${st.candidates.count { it.pool }} of ${st.total}") else "")
+                    Header(stringResource(R.string.auto_candidates) + if (st.total > 0) stringResource(R.string.auto_candidates_count, st.candidates.count { it.pool }, st.total) else "")
                 }
                 itemsIndexed(st.candidates, key = { _, it -> it.sub + "\u001f" + it.profile }) { i, x ->
                     CandidateRow(x, best = x.selection == (st.chosen ?: current), shape = Segments.shape(i, st.candidates.size)) { onPick(x.selection) }
@@ -190,7 +193,7 @@ private fun NetCard(st: AutoState) {
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                tr("Сеть", "Network") + st.network.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                stringResource(R.string.auto_network) + st.network.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                 style = MaterialTheme.typography.titleSmall,
                 color = c.onSurface,
                 modifier = Modifier.weight(1f),
@@ -199,16 +202,16 @@ private fun NetCard(st: AutoState) {
             )
             if (st.at > 0) {
                 val (label, bg, fg) = when (st.mode) {
-                    NetMode.Whitelist -> Triple(tr("белые списки", "whitelists"), c.tertiaryContainer, c.onTertiaryContainer)
-                    NetMode.Offline -> Triple(tr("нет доступа", "no access"), c.errorContainer, c.onErrorContainer)
-                    NetMode.Free -> Triple(tr("обычный интернет", "open internet"), c.secondaryContainer, c.onSecondaryContainer)
+                    NetMode.Whitelist -> Triple(stringResource(R.string.auto_whitelists), c.tertiaryContainer, c.onTertiaryContainer)
+                    NetMode.Offline -> Triple(stringResource(R.string.auto_no_access), c.errorContainer, c.onErrorContainer)
+                    NetMode.Free -> Triple(stringResource(R.string.auto_open_internet), c.secondaryContainer, c.onSecondaryContainer)
                 }
                 Chip(label, container = bg, content = fg)
             }
         }
         if (st.probes.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text(tr("Напрямую", "Directly"), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+            Text(stringResource(R.string.auto_directly), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             st.probes.forEach { p ->
                 Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +219,7 @@ private fun NetCard(st: AutoState) {
                     Spacer(Modifier.width(10.dp))
                     Text(p.host, style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (p.ok) tr("${p.ms} мс", "${p.ms} ms") else tr("недоступен", "unreachable"),
+                        if (p.ok) stringResource(R.string.auto_ms, p.ms) else stringResource(R.string.auto_unreachable),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (p.ok) c.onSurfaceVariant else c.error
                     )
@@ -224,7 +227,7 @@ private fun NetCard(st: AutoState) {
             }
         } else if (st.at == 0L) {
             Spacer(Modifier.height(6.dp))
-            Text(tr("Проверка ещё не запускалась", "Not checked yet"), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Text(stringResource(R.string.auto_not_checked), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
         }
     }
 }
@@ -245,7 +248,7 @@ private fun CandidateRow(x: Candidate, best: Boolean, shape: androidx.compose.ui
             Text(
                 listOf(
                     x.subTitle,
-                    if (x.learned) tr("при ограничениях", "under restrictions") else ""
+                    if (x.learned) stringResource(R.string.auto_restricted) else ""
                 ).filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.onSurfaceVariant,
@@ -254,7 +257,7 @@ private fun CandidateRow(x: Candidate, best: Boolean, shape: androidx.compose.ui
             )
         }
         val badge = when {
-            !x.ok -> tr("не отвечает", "not responding") to true
+            !x.ok -> stringResource(R.string.auto_not_responding) to true
             else -> null
         }
         badge?.let { (t, bad) ->
@@ -274,6 +277,7 @@ private val AUTO_MARGINS = listOf(30, 50, 100)
 @Composable
 internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     val ctx = LocalContext.current
+    val res = LocalResources.current
     var skipSheet by remember { mutableStateOf(false) }
     var wlSheet by remember { mutableStateOf(false) }
     var hosts by remember { mutableStateOf<Boolean?>(null) }
@@ -289,12 +293,12 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     val on = settings.autoFeature
     Group(
         listOf(
-            Item(Glyph.Auto, MaterialShapes.Cookie9Sided, tr("Умный автовыбор", "Smart auto select"), tr("Автоматически подбирает рабочий и быстрый сервер", "Automatically picks a working, fast server"), on) {
+            Item(Glyph.Auto, MaterialShapes.Cookie9Sided, stringResource(R.string.auto_smart), stringResource(R.string.auto_smart_summary), on) {
                 onChange(settings.copy(autoFeature = !on, autoSelect = !on))
             }
         )
     )
-    Header(tr("Где искать", "Where to look"))
+    Header(stringResource(R.string.auto_where))
     if (subs.size > 1) {
         Pills {
             subs.forEach { sub ->
@@ -307,22 +311,22 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     }
     Group(
         listOf(
-            Item(Glyph.Block, MaterialShapes.Pill, tr("Исключённые серверы", "Excluded servers"), if (skipped == 0) tr("Серверы, которые автовыбор не использует", "Servers auto select skips") else plural(skipped, "сервер", "сервера", "серверов", "server"), enabled = on) { skipSheet = true },
-            Item(Glyph.Pin, MaterialShapes.Cookie7Sided, tr("Приоритет закреплённым", "Pinned priority"), tr("Закреплённые серверы проверяются в первую очередь", "Pinned servers are checked first"), settings.autoPins, enabled = on) {
+            Item(Glyph.Block, MaterialShapes.Pill, stringResource(R.string.auto_excluded), if (skipped == 0) stringResource(R.string.auto_excluded_summary) else pluralStringResource(R.plurals.auto_servers, skipped, skipped), enabled = on) { skipSheet = true },
+            Item(Glyph.Pin, MaterialShapes.Cookie7Sided, stringResource(R.string.auto_pins), stringResource(R.string.auto_pins_summary), settings.autoPins, enabled = on) {
                 onChange(settings.copy(autoPins = !settings.autoPins))
             }
         )
     )
     ChoiceBlock(
-        tr("Белые списки", "Whitelists"),
+        stringResource(R.string.auto_wl_title),
         WhitelistMode.entries,
         settings.autoWhitelist,
-        { it.title },
+        { res.getString(it.title) },
         {
             when (it) {
-                WhitelistMode.Auto -> tr("Определять по тому, какие сайты открываются\u00A0напрямую", "Detect by which sites open directly")
-                WhitelistMode.Always -> tr("Считать, что белые списки включены всегда", "Always assume whitelists are on")
-                WhitelistMode.Never -> tr("Считать сеть всегда открытой", "Always assume an open network")
+                WhitelistMode.Auto -> res.getString(R.string.auto_wl_auto_summary)
+                WhitelistMode.Always -> res.getString(R.string.auto_wl_always_summary)
+                WhitelistMode.Never -> res.getString(R.string.auto_wl_never_summary)
             }
         },
         enabled = on
@@ -332,8 +336,8 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
             Item(
                 Glyph.Flag,
                 MaterialShapes.Cookie7Sided,
-                tr("Резерв для белых списков", "Whitelist fallback"),
-                listOfNotNull(tr("Проверяются первыми при ограничениях", "Checked first under restrictions"), wlSummary(settings)).joinToString("\n"),
+                stringResource(R.string.auto_wl_fallback),
+                listOfNotNull(stringResource(R.string.auto_wl_fallback_summary), wlSummary(settings)).joinToString("\n"),
                 enabled = on
             ) { wlSheet = true }
         ) + if (settings.autoWhitelist == WhitelistMode.Auto) {
@@ -341,15 +345,15 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
                 Item(
                     Glyph.Home,
                     MaterialShapes.Clover4Leaf,
-                    tr("Доступные сайты", "Reachable sites"),
-                    tr("Открываются напрямую при белых списках", "Open directly under whitelists") + "\n" + AutoSelect.hosts(settings.autoHome).joinToString(", "),
+                    stringResource(R.string.auto_reachable),
+                    stringResource(R.string.auto_reachable_summary) + "\n" + AutoSelect.hosts(settings.autoHome).joinToString(", "),
                     enabled = on
                 ) { hosts = true },
                 Item(
                     Glyph.Globe,
                     MaterialShapes.Cookie6Sided,
-                    tr("Зарубежные сайты", "Foreign sites"),
-                    tr("Блокируются при белых списках", "Blocked under whitelists") + "\n" + AutoSelect.hosts(settings.autoFree).joinToString(", "),
+                    stringResource(R.string.auto_foreign),
+                    stringResource(R.string.auto_foreign_summary) + "\n" + AutoSelect.hosts(settings.autoFree).joinToString(", "),
                     enabled = on
                 ) { hosts = false }
             )
@@ -358,29 +362,29 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
         }
     )
     ChoiceBlock(
-        tr("Интервал проверки", "Check interval"),
+        stringResource(R.string.auto_interval),
         AUTO_INTERVALS,
         settings.autoInterval.takeIf { it in AUTO_INTERVALS } ?: 15,
-        { if (it == 0) tr("Только при сбое", "On failure only") else tr("$it мин", "$it min") },
+        { if (it == 0) res.getString(R.string.auto_interval_failure) else res.getString(R.string.auto_interval_min, it) },
         enabled = on
     ) { onChange(settings.copy(autoInterval = it)) }
     ChoiceBlock(
-        tr("Менять, если быстрее на", "Switch if faster by"),
+        stringResource(R.string.auto_margin),
         AUTO_MARGINS,
         settings.autoMargin.takeIf { it in AUTO_MARGINS } ?: 50,
-        { tr("$it мс", "$it ms") },
+        { res.getString(R.string.auto_ms, it) },
         enabled = on
     ) { onChange(settings.copy(autoMargin = it)) }
     Group(
         listOf(
-            Item(Glyph.Speed, MaterialShapes.Gem, tr("Учитывать скорость", "Count speed"), tr("При близком пинге выбирает более быстрый", "With similar ping, picks the faster one"), settings.autoSpeed, enabled = on) { onChange(settings.copy(autoSpeed = !settings.autoSpeed)) },
-            Item(Glyph.Tower, MaterialShapes.Burst, tr("Экономить мобильный трафик", "Save mobile data"), tr("Реже проверять серверы в мобильной сети", "Check servers less often on mobile data"), settings.autoSaveData, enabled = on) { onChange(settings.copy(autoSaveData = !settings.autoSaveData)) },
-            Item(Glyph.Bell, MaterialShapes.Cookie7Sided, tr("Сообщать о смене", "Notify on switch"), tr("Уведомление, когда автовыбор переключил сервер", "A notification when auto select switches the server"), settings.autoNotify, enabled = on) { onChange(settings.copy(autoNotify = !settings.autoNotify)) }
+            Item(Glyph.Speed, MaterialShapes.Gem, stringResource(R.string.auto_speed), stringResource(R.string.auto_speed_summary), settings.autoSpeed, enabled = on) { onChange(settings.copy(autoSpeed = !settings.autoSpeed)) },
+            Item(Glyph.Tower, MaterialShapes.Burst, stringResource(R.string.auto_save_data), stringResource(R.string.auto_save_data_summary), settings.autoSaveData, enabled = on) { onChange(settings.copy(autoSaveData = !settings.autoSaveData)) },
+            Item(Glyph.Bell, MaterialShapes.Cookie7Sided, stringResource(R.string.auto_notify), stringResource(R.string.auto_notify_summary), settings.autoNotify, enabled = on) { onChange(settings.copy(autoNotify = !settings.autoNotify)) }
         )
     )
     val choice = transports + settings.autoTransports.filter { it !in transports }
     if (choice.size > 1 || settings.autoTransports.isNotEmpty()) {
-        Header(tr("Предпочитать транспорт", "Prefer transport"))
+        Header(stringResource(R.string.auto_transport))
         Pills {
             choice.forEach { t ->
                 val picked = t in settings.autoTransports
@@ -394,7 +398,7 @@ internal fun AutoGroup(settings: Settings, onChange: (Settings) -> Unit) {
     if (wlSheet) AutoWlSheet(settings, onChange) { wlSheet = false }
     hosts?.let { home ->
         HostsDialog(
-            if (home) tr("Доступные сайты", "Reachable sites") else tr("Зарубежные сайты", "Foreign sites"),
+            if (home) stringResource(R.string.auto_reachable) else stringResource(R.string.auto_foreign),
             if (home) settings.autoHome else settings.autoFree,
             if (home) Settings.AUTO_HOME else Settings.AUTO_FREE,
             onDismiss = { hosts = null }
@@ -465,7 +469,7 @@ private fun AutoSkipSheet(settings: Settings, onChange: (Settings) -> Unit, onDi
     val list = rememberLazyListState()
     var close by remember { mutableLongStateOf(0L) }
     AppSheet(
-        title = tr("Исключённые серверы", "Excluded servers"),
+        title = stringResource(R.string.auto_excluded),
         onDismiss = onDismiss,
         topDivider = list.canScrollBackward,
         dismissRequestId = close,
@@ -515,7 +519,7 @@ private fun AutoSkipSheet(settings: Settings, onChange: (Settings) -> Unit, onDi
                         FlagIcon(p.flag, Modifier.size(width = 36.dp, height = 27.dp), MaterialTheme.shapes.small)
                         Spacer(Modifier.width(12.dp))
                         Text(p.name, style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (AutoSelect.sig(p) in passed) Chip(tr("при ограничениях", "under restrictions"), container = c.tertiaryContainer, content = c.onTertiaryContainer)
+                        if (AutoSelect.sig(p) in passed) Chip(stringResource(R.string.auto_restricted), container = c.tertiaryContainer, content = c.onTertiaryContainer)
                         Checkbox(checked = skip, onCheckedChange = null, modifier = Modifier.padding(horizontal = 12.dp))
                     }
                 }
@@ -524,12 +528,13 @@ private fun AutoSkipSheet(settings: Settings, onChange: (Settings) -> Unit, onDi
     }
 }
 
+@Composable
 private fun wlSummary(s: Settings): String? {
     val subs = s.autoWlSubs.size
     val servers = s.autoWl.values.sumOf { it.size }
     return listOfNotNull(
-        subs.takeIf { it > 0 }?.let { plural(it, "подписка", "подписки", "подписок", "subscription") },
-        servers.takeIf { it > 0 }?.let { plural(it, "сервер", "сервера", "серверов", "server") }
+        subs.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.auto_subscriptions, it, it) },
+        servers.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.auto_servers, it, it) }
     ).joinToString(", ").ifEmpty { null }
 }
 
@@ -546,7 +551,7 @@ private fun AutoWlSheet(settings: Settings, onChange: (Settings) -> Unit, onDism
     }
     LaunchedEffect(groups) { groups?.let { g -> AutoSelect.withMembers(current, g).takeIf { it != current }?.let(::set) } }
     AppSheet(
-        title = tr("Резерв для белых списков", "Whitelist fallback"),
+        title = stringResource(R.string.auto_wl_fallback),
         onDismiss = onDismiss,
         topDivider = list.canScrollBackward,
         fillMaxHeight = true
@@ -559,10 +564,7 @@ private fun AutoWlSheet(settings: Settings, onChange: (Settings) -> Unit, onDism
         LazyColumn(state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(Segments.Gap)) {
             item(key = "about") {
                 Text(
-                    tr(
-                        "Когда сеть пускает только по белым спискам, автовыбор сначала проверяет отмеченные серверы. Галочка у подписки отмечает её целиком.",
-                        "When the network only lets whitelisted traffic through, auto select tries the marked servers first. The tick by a subscription marks all of it."
-                    ),
+                    stringResource(R.string.auto_wl_about),
                     style = PageType.rowSummary,
                     color = c.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
@@ -626,8 +628,8 @@ internal fun HostsDialog(title: String, current: String, default: String, onDism
         imePadding = true,
         footer = {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("По умолчанию", "Default"), { text = AutoSelect.hosts(default).joinToString("\n") }, Modifier.weight(1f), accent = false, padding = 12.dp)
-                PillButton(tr("Сохранить", "Save"), { onSave(AutoSelect.hosts(text).joinToString(", ")) }, Modifier.weight(1f), enabled = valid, padding = 12.dp)
+                PillButton(stringResource(R.string.auto_hosts_default), { text = AutoSelect.hosts(default).joinToString("\n") }, Modifier.weight(1f), accent = false, padding = 12.dp)
+                PillButton(stringResource(R.string.auto_save), { onSave(AutoSelect.hosts(text).joinToString(", ")) }, Modifier.weight(1f), enabled = valid, padding = 12.dp)
             }
         }
     ) {

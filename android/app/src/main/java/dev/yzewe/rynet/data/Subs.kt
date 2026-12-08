@@ -1,7 +1,7 @@
 package dev.yzewe.rynet.data
 
 import android.content.Context
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.widget.ToggleWidget
 import java.io.File
 import java.util.UUID
@@ -34,7 +34,7 @@ object Subs {
         return (0 until arr.length()).mapNotNull { i ->
             val o = arr.getJSONObject(i)
             runCatching {
-                val info = Subscription.fromJson(o.getJSONObject("info")).let { if (it.url == Local.URL) it.copy(title = Local.TITLE) else it }
+                val info = Subscription.fromJson(o.getJSONObject("info")).let { if (it.url == Local.URL) it.copy(title = Local.title(ctx)) else it }
                 val id = o.getString("id")
                 val name = names[id]?.takeIf { info.url != Local.URL }
                 if (name != null) Sub(id, info.copy(title = name), name, info.title) else Sub(id, info)
@@ -60,10 +60,10 @@ object Subs {
     }
 
     fun edit(ctx: Context, id: String, name: String?, link: String): Sub {
-        val sub = list(ctx).firstOrNull { it.id == id } ?: throw IllegalStateException(tr("Подписка не найдена", "Subscription not found"))
+        val sub = list(ctx).firstOrNull { it.id == id } ?: throw IllegalStateException(ctx.getString(R.string.servers_sub_not_found))
         val url = withScheme(link)
         if (!sameUrl(url, sub.info.url) && !Local.isLocal(sub)) {
-            existing(ctx, url)?.takeIf { it.id != id }?.let { throw IllegalStateException(tr("Эта подписка уже добавлена: ${it.info.title ?: "без названия"}", "This subscription is already added: ${it.info.title ?: "untitled"}")) }
+            existing(ctx, url)?.takeIf { it.id != id }?.let { throw IllegalStateException(ctx.getString(R.string.servers_sub_already_added_name, it.info.title ?: ctx.getString(R.string.servers_untitled))) }
             fetch(ctx, url, id)
         }
         rename(ctx, id, name)
@@ -114,9 +114,9 @@ object Subs {
     fun fetch(ctx: Context, link: String, id: String? = null): Sub {
         if (link == Local.URL) return list(ctx).first { it.id == Local.ID }
         val url = withScheme(link)
-        if (id == null) existing(ctx, url)?.let { throw IllegalStateException(tr("Эта подписка уже добавлена: ${it.info.title ?: "без названия"}", "This subscription is already added: ${it.info.title ?: "untitled"}")) }
+        if (id == null) existing(ctx, url)?.let { throw IllegalStateException(ctx.getString(R.string.servers_sub_already_added_name, it.info.title ?: ctx.getString(R.string.servers_untitled))) }
         val (info, text) = Subscription.download(ctx, url)
-        if (id == null) existing(ctx, info.url)?.let { throw IllegalStateException(tr("Эта подписка уже добавлена: ${it.info.title ?: "без названия"}", "This subscription is already added: ${it.info.title ?: "untitled"}")) }
+        if (id == null) existing(ctx, info.url)?.let { throw IllegalStateException(ctx.getString(R.string.servers_sub_already_added_name, it.info.title ?: ctx.getString(R.string.servers_untitled))) }
         val sub = Sub(id ?: UUID.randomUUID().toString(), info)
         val tmp = File(bodyFile(ctx, sub.id).path + ".tmp")
         tmp.writeText(text)
@@ -126,7 +126,7 @@ object Subs {
         val extras = Extras.run.submit {
             runCatching { info.routing?.let { GeoDat.update(ctx, it) } }
             runCatching { Geo.update(ctx, text + "\n" + info.routing?.let { GeoDat.localize(ctx, it) }.orEmpty() + "\n" + Settings.load(ctx).effectiveRules()) }
-            runCatching { if (id == null || !SubIcon.fresh(ctx, sub.id)) SubIcon.fetch(ctx, sub.id, info) }
+            runCatching { if (Plugins.idOf(url) == null && (id == null || !SubIcon.fresh(ctx, sub.id))) SubIcon.fetch(ctx, sub.id, info) }
         }
         if (id == null) runCatching { extras.get(EXTRAS_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
         return sub

@@ -6,10 +6,11 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.SystemClock
+import androidx.annotation.StringRes
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.core.CaRoots
 import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.core.PingSink
-import dev.yzewe.rynet.tr
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -17,13 +18,12 @@ import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class WhitelistMode(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Auto("auto", "Авто", "Auto"),
-    Always("always", "Всегда", "Always"),
-    Never("never", "Выкл", "Off")
+enum class WhitelistMode(val key: String, @StringRes val title: Int) {
+    Auto("auto", R.string.auto_wl_auto),
+    Always("always", R.string.auto_wl_always),
+    Never("never", R.string.auto_wl_never)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
@@ -216,7 +216,7 @@ object AutoSelect {
 
             caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> {
                 val op = runCatching { ctx.getSystemService(android.telephony.TelephonyManager::class.java).networkOperatorName }.getOrNull().orEmpty()
-                listOf(tr("мобильная", "mobile"), op).filter { it.isNotBlank() }.joinToString(", ")
+                listOf(ctx.getString(R.string.auto_net_mobile), op).filter { it.isNotBlank() }.joinToString(", ")
             }
 
             caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"

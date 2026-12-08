@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import dev.yzewe.rynet.vpn.RynetService.AutoWhy
@@ -109,7 +108,7 @@ internal fun RynetService.checkHealth() {
             why = null
             break
         }
-        why = (r as? String)?.takeIf { it.isNotBlank() } ?: tr("Таймаут: сервер не ответил вовремя", "Timeout: the server didn't respond in time")
+        why = (r as? String)?.takeIf { it.isNotBlank() } ?: getString(R.string.vpn_timeout)
     }
     trimSoon()
     if (gen != generation) return
@@ -209,11 +208,11 @@ internal fun RynetService.failingNotice(b: Notification.Builder, connected: Bool
         Intent(this, RynetService::class.java).setAction(ACTION_DISCONNECT).putExtra(EXTRA_REASON, "notification"),
         PendingIntent.FLAG_IMMUTABLE
     )
-    b.setContentTitle(tr("Сервер не отвечает", "The server does not respond"))
+    b.setContentTitle(getString(R.string.notif_server_down))
     if (!Settings.load(this).notifyDetails) b.setContentText(l.title) else b.setSubText(null)
     b.setActions(
-        Notification.Action.Builder(null, tr("Повторить", "Retry"), retry).build(),
-        Notification.Action.Builder(null, tr("Другой сервер", "Another server"), pick).build(),
+        Notification.Action.Builder(null, getString(R.string.notif_retry), retry).build(),
+        Notification.Action.Builder(null, getString(R.string.notif_another_server), pick).build(),
         Notification.Action.Builder(null, getString(R.string.disconnect), stop).build()
     )
 }

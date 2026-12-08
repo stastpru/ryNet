@@ -113,6 +113,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -130,6 +131,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
@@ -142,8 +144,6 @@ import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subscription
 import dev.yzewe.rynet.data.byRemarks
 import dev.yzewe.rynet.data.pinnedBy
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import java.text.Collator
 import java.util.IdentityHashMap
 import kotlinx.coroutines.delay
@@ -161,7 +161,7 @@ internal fun PrefActions(p: Profile, prefs: ServerPrefs) {
     if (editing) ServerDnsDialog(p.name, dns, onConfirm = { prefs.onDns(p, it) }, onDismiss = { editing = false })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(
-            if (pinned) tr("Открепить", "Unpin") else tr("Закрепить", "Pin"),
+            if (pinned) stringResource(R.string.servers_unpin) else stringResource(R.string.servers_pin),
             { prefs.onPin(p, !pinned) },
             Modifier.weight(1f),
             accent = false,
@@ -170,7 +170,7 @@ internal fun PrefActions(p: Profile, prefs: ServerPrefs) {
             leading = { Icon(Glyph.Pin, null, modifier = Modifier.size(20.dp)) }
         )
         PillButton(
-            if (dns.isEmpty()) "DNS" else DNS_PRESETS.firstOrNull { it.second == dns }?.first ?: if (dns == Endpoints.DNS_GOOGLE) "Google" else tr("Свой DNS", "Custom DNS"),
+            if (dns.isEmpty()) "DNS" else DNS_PRESETS.firstOrNull { it.second == dns }?.first ?: if (dns == Endpoints.DNS_GOOGLE) "Google" else stringResource(R.string.servers_custom_dns),
             { editing = true },
             Modifier.weight(1f),
             accent = false,
@@ -192,14 +192,14 @@ internal fun EditActions(p: Profile, edit: ServerEdit, then: () -> Unit) {
         }, onDismiss = { renaming = false })
     }
     if (removing) {
-        DeleteDialog(tr("Удалить сервер?", "Delete server?"), tr("«${p.name}» будет удалён.", "\"${p.name}\" will be deleted."), tr("Удалить", "Delete"), onConfirm = {
+        DeleteDialog(stringResource(R.string.servers_delete_server_q), stringResource(R.string.servers_will_be_deleted, p.name), stringResource(R.string.servers_delete), onConfirm = {
             edit.remove(p)
             then()
         }, onDismiss = { removing = false })
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(
-            tr("Переименовать", "Rename"),
+            stringResource(R.string.servers_rename),
             { renaming = true },
             Modifier.weight(1f),
             accent = false,
@@ -208,7 +208,7 @@ internal fun EditActions(p: Profile, edit: ServerEdit, then: () -> Unit) {
             leading = { Icon(Glyph.Edit, null, modifier = Modifier.size(20.dp)) }
         )
         PillButton(
-            tr("Удалить", "Delete"),
+            stringResource(R.string.servers_delete),
             { removing = true },
             Modifier.weight(1f),
             accent = false,

@@ -34,15 +34,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.Fragment
 import dev.yzewe.rynet.data.ServerDns
 import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.Sub
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -61,26 +63,26 @@ internal fun NetworkGroup(settings: Settings, onChange: (Settings) -> Unit) {
                 Glyph.Bolt,
                 MaterialShapes.Cookie4Sided,
                 "FakeDNS",
-                tr("Сайты открываются быстрее, без ожидания DNS", "Sites open faster, without waiting for DNS"),
+                stringResource(R.string.settings_net_fake_dns_summary),
                 settings.fakeDns
             ) { onChange(settings.copy(fakeDns = !settings.fakeDns)) }
         )
     )
-    Header(tr("Обход блокировок", "Anti-censorship"))
+    Header(stringResource(R.string.settings_net_anti_censorship))
     Group(
         listOf(
             Item(
                 Glyph.Link,
                 MaterialShapes.Cookie9Sided,
-                tr("Цепочка", "Chain"),
-                tr("Трафик идёт через два сервера: вход и выход", "Traffic goes through two servers: entry and exit"),
+                stringResource(R.string.settings_net_chain),
+                stringResource(R.string.settings_net_chain_summary),
                 settings.chain
             ) { onChange(settings.copy(chain = !settings.chain)) },
             Item(
                 Glyph.Cut,
                 MaterialShapes.Cookie12Sided,
-                tr("Фрагментация TLS", "TLS fragmentation"),
-                tr("Помогает обойти блокировки у части провайдеров", "Helps get past blocking at some providers"),
+                stringResource(R.string.settings_net_fragment),
+                stringResource(R.string.settings_net_fragment_summary),
                 settings.fragment
             ) { onChange(settings.copy(fragment = !settings.fragment)) }
         )
@@ -93,8 +95,8 @@ internal fun NetworkGroup(settings: Settings, onChange: (Settings) -> Unit) {
                 Item(
                     Glyph.Lock,
                     MaterialShapes.Cookie7Sided,
-                    tr("Защита от утечки трафика", "Kill switch"),
-                    tr("Если VPN оборвётся, интернет не пойдёт напрямую", "If the VPN drops, traffic won't go direct"),
+                    stringResource(R.string.settings_net_kill_switch),
+                    stringResource(R.string.settings_net_kill_switch_summary),
                     settings.killSwitch
                 ) { onChange(settings.copy(killSwitch = !settings.killSwitch)) }
             ),
@@ -114,15 +116,16 @@ private fun TrafficBlock(settings: Settings, onChange: (Settings) -> Unit) {
         delay(600)
         save(latest.copy(proxyPort = port.toInt()))
     }
+    val res = LocalResources.current
     ChoiceBlock(
-        tr("Режим работы", "Connection mode"),
+        stringResource(R.string.settings_net_mode),
         listOf(false, true),
         settings.proxyMode,
-        { if (it) tr("Локальный прокси", "Local proxy") else tr("VPN (вся система)", "VPN (all apps)") },
-        { if (it) tr("Только SOCKS5 и HTTP на 127.0.0.1:${settings.proxyPort}", "Only SOCKS5 and HTTP on 127.0.0.1:${settings.proxyPort}") else tr("Через VPN идут все приложения", "All apps go through the VPN") },
+        { if (it) res.getString(R.string.settings_net_mode_proxy) else res.getString(R.string.settings_net_mode_vpn) },
+        { if (it) res.getString(R.string.settings_net_mode_proxy_summary, settings.proxyPort) else res.getString(R.string.settings_net_mode_vpn_summary) },
         extra = { proxy ->
             Reveal(proxy) {
-                RangeField(port, tr("Порт", "Port"), okPort, Modifier.padding(top = 12.dp).fillMaxWidth()) { v -> port = v.filter(Char::isDigit).take(5) }
+                RangeField(port, stringResource(R.string.settings_net_port), okPort, Modifier.padding(top = 12.dp).fillMaxWidth()) { v -> port = v.filter(Char::isDigit).take(5) }
             }
         }
     ) { onChange(settings.copy(proxyMode = it)) }
@@ -144,18 +147,19 @@ private fun FragmentBlock(settings: Settings, onChange: (Settings) -> Unit) {
         delay(400)
         save(latest.copy(fragmentLength = length.trim(), fragmentInterval = interval.trim()))
     }
+    val res = LocalResources.current
     val selected: Fragment? = if (custom) null else Fragment.of(settings.fragmentLength, settings.fragmentInterval)
     ChoiceBlock(
-        tr("Сила фрагментации", "Fragmentation strength"),
+        stringResource(R.string.settings_net_fragment_strength),
         Fragment.entries + listOf(null),
         selected,
-        { it?.title ?: tr("Своё", "Custom") },
-        { it?.let { f -> tr("${f.summary} · ${f.length} байт, ${f.interval} мс", "${f.summary} · ${f.length} bytes, ${f.interval} ms") } ?: tr("Размер фрагментов и пауза — «от-до»", "Fragment size and pause, as min-max") },
+        { it?.let { f -> res.getString(f.title) } ?: res.getString(R.string.settings_custom) },
+        { it?.let { f -> res.getString(R.string.settings_net_fragment_preset, res.getString(f.summary), f.length, f.interval) } ?: res.getString(R.string.settings_net_fragment_custom) },
         extra = { f ->
             Reveal(f == null) {
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RangeField(length, tr("Размер, байт", "Size, bytes"), okLength, Modifier.weight(1f)) { length = it }
-                    RangeField(interval, tr("Пауза, мс", "Pause, ms"), okInterval, Modifier.weight(1f)) { interval = it }
+                    RangeField(length, stringResource(R.string.settings_net_fragment_size), okLength, Modifier.weight(1f)) { length = it }
+                    RangeField(interval, stringResource(R.string.settings_net_fragment_pause), okInterval, Modifier.weight(1f)) { interval = it }
                 }
             }
         }
@@ -214,6 +218,7 @@ private fun DnsCard(value: String, onChange: (String) -> Unit) {
         delay(600)
         save(text.trim())
     }
+    val res = LocalResources.current
     val selected = when {
         custom -> DNS_CUSTOM
         preset != null -> preset
@@ -222,13 +227,13 @@ private fun DnsCard(value: String, onChange: (String) -> Unit) {
     Column {
         DropdownRow(
             Glyph.Globe,
-            tr("DNS для сайтов", "Site DNS"),
+            stringResource(R.string.settings_net_site_dns),
             listOf(DNS_SUB) + DNS_PRESETS.map { it.first } + DNS_CUSTOM,
             selected,
             {
                 when (it) {
-                    DNS_SUB -> tr("Авто", "Auto")
-                    DNS_CUSTOM -> tr("Своё", "Custom")
+                    DNS_SUB -> res.getString(R.string.settings_auto)
+                    DNS_CUSTOM -> res.getString(R.string.settings_custom)
                     else -> it
                 }
             }
@@ -271,13 +276,14 @@ private fun ServerDnsCard(mode: ServerDns, custom: String, onChange: (ServerDns,
         delay(600)
         save(ServerDns.Custom, text.trim())
     }
+    val res = LocalResources.current
     Column {
         DropdownRow(
             Glyph.Link,
-            tr("DNS для серверов", "Server DNS"),
+            stringResource(R.string.settings_net_server_dns),
             ServerDns.entries,
             mode,
-            { it.title }
+            { res.getString(it.title) }
         ) { save(it, if (it == ServerDns.Custom && valid) text.trim() else custom) }
         Fold(mode == ServerDns.Custom) {
             GroupCard {
@@ -315,6 +321,7 @@ private fun MtuCard(mtu: Int, onChange: (Int) -> Unit) {
         delay(400)
         save(value!!)
     }
+    val res = LocalResources.current
     Column {
         DropdownRow(
             Glyph.Ruler,
@@ -323,18 +330,18 @@ private fun MtuCard(mtu: Int, onChange: (Int) -> Unit) {
             if (custom) MTU_CUSTOM else mtu,
             {
                 when (it) {
-                    0 -> tr("Авто", "Auto")
-                    MTU_CUSTOM -> tr("Своё", "Custom")
+                    0 -> res.getString(R.string.settings_auto)
+                    MTU_CUSTOM -> res.getString(R.string.settings_custom)
                     else -> "$it"
                 }
             },
             {
                 when (it) {
-                    0 -> tr("Быстрее и экономнее", "Faster and more efficient")
-                    1500 -> tr("Как у обычной сети", "Same as a regular network")
-                    1400 -> tr("Если рвутся звонки или игры", "If calls or games drop")
-                    1280 -> tr("Самый маленький: если что-то не открывается", "Smallest: if something won't load")
-                    else -> tr("От ${Settings.MTU_RANGE.first} до ${Settings.MTU_RANGE.last}", "From ${Settings.MTU_RANGE.first} to ${Settings.MTU_RANGE.last}")
+                    0 -> res.getString(R.string.settings_net_mtu_auto)
+                    1500 -> res.getString(R.string.settings_net_mtu_1500)
+                    1400 -> res.getString(R.string.settings_net_mtu_1400)
+                    1280 -> res.getString(R.string.settings_net_mtu_1280)
+                    else -> res.getString(R.string.settings_net_mtu_custom, Settings.MTU_RANGE.first, Settings.MTU_RANGE.last)
                 }
             }
         ) { m ->

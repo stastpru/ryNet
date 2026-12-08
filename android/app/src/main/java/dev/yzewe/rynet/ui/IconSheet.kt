@@ -36,13 +36,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.AppIcon
-import dev.yzewe.rynet.tr
 
 @Composable
 internal fun AppIconImage(icon: AppIcon, size: Dp, modifier: Modifier = Modifier) {
@@ -65,12 +66,12 @@ fun IconSheet(onDismiss: () -> Unit) {
     var picked by remember { mutableStateOf(current) }
     var close by remember { mutableLongStateOf(0L) }
     AppSheet(
-        title = tr("Иконка", "Icon"),
+        title = stringResource(R.string.settings_icon),
         onDismiss = onDismiss,
         dismissRequestId = close,
         footer = {
             PillButton(
-                if (picked == current) tr("Оставить такую", "Keep this one") else tr("Поставить", "Apply"),
+                if (picked == current) stringResource(R.string.settings_icon_keep) else stringResource(R.string.settings_icon_apply),
                 {
                     if (picked != current) AppIcon.apply(ctx, picked)
                     close++
@@ -89,7 +90,7 @@ fun IconSheet(onDismiss: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppIconImage(icon, 112.dp)
                     Spacer(Modifier.height(12.dp))
-                    Text(icon.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(icon.title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -108,7 +109,7 @@ fun IconSheet(onDismiss: () -> Unit) {
                             AppIconImage(icon, 56.dp)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                icon.title,
+                                stringResource(icon.title),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (icon == picked) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,

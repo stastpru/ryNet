@@ -270,6 +270,7 @@ fn start(
                     while engine_net.changed().await.is_ok() {
                         tracing::info!(target: "rv::core", "network changed: pools reset");
                         h.current().reset_pools();
+                        rv_core::pipe::cut_on_network_change();
                     }
                 });
             }

@@ -39,16 +39,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subs
 import dev.yzewe.rynet.data.TvLink
 import dev.yzewe.rynet.data.hostOf
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,9 +102,9 @@ fun TvReceivePanel(onPayload: suspend (TvLink.Payload) -> String?) {
                 }
                 Text(
                     when (st) {
-                        Receive.Waiting -> tr("Отсканируйте камерой телефона", "Scan with your phone camera")
-                        Receive.Busy -> tr("Получение подписок…", "Receiving subscriptions…")
-                        Receive.NoNetwork -> tr("Телевизор не в локальной сети", "The TV is not on a local network")
+                        Receive.Waiting -> stringResource(R.string.settings_tv_waiting)
+                        Receive.Busy -> stringResource(R.string.settings_tv_busy)
+                        Receive.NoNetwork -> stringResource(R.string.settings_tv_no_network)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = if (st == Receive.NoNetwork) c.error else c.onSurface,
@@ -112,10 +113,7 @@ fun TvReceivePanel(onPayload: suspend (TvLink.Payload) -> String?) {
             }
         }
         Text(
-            tr(
-                "Телефон и телевизор должны быть в одной сети Wi-Fi. На телефоне откроется ryNet: выберите, какие подписки передать.",
-                "The phone and the TV must be on the same Wi-Fi. ryNet opens on the phone: pick the subscriptions to send."
-            ),
+            stringResource(R.string.settings_tv_hint),
             style = PageType.rowSummary,
             color = c.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -150,16 +148,16 @@ fun TvSendSheet(offer: TvLink.Offer, subs: List<Sub>, onDismiss: () -> Unit) {
             }
             runCatching { TvLink.send(offer, payload) }
                 .onSuccess {
-                    snackbars.notice(tr("Подписки отправлены на телевизор", "Subscriptions sent to the TV"))
+                    snackbars.notice(ctx.getString(R.string.settings_tv_sent))
                     dismiss = System.nanoTime()
                 }
-                .onFailure { snackbars.error(tr("Не удалось передать: ${it.message}", "Couldn't send: ${it.message}")) }
+                .onFailure { snackbars.error(ctx.getString(R.string.settings_tv_send_failed, it.message)) }
             sending = false
         }
         Unit
     }
     AppSheet(
-        title = tr("Передать на телевизор", "Send to TV"),
+        title = stringResource(R.string.settings_tv_send_title),
         onDismiss = onDismiss,
         dismissRequestId = dismiss,
         imePadding = true,
@@ -173,7 +171,7 @@ fun TvSendSheet(offer: TvLink.Offer, subs: List<Sub>, onDismiss: () -> Unit) {
                 if (sending) {
                     LoadingIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text(tr("Передать", "Send"), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.settings_tv_send), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -195,21 +193,21 @@ internal fun TvSendForm(
 ) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         if (subs.isNotEmpty()) {
-            Header(tr("Подписки", "Subscriptions"))
+            Header(stringResource(R.string.settings_tv_subs))
             Group(
                 subs.map { s ->
                     val on = s.id in picked
                     Item(
                         if (Local.isLocal(s)) Glyph.List else Glyph.Link,
                         MaterialShapes.Circle,
-                        s.info.title?.takeIf { it.isNotBlank() } ?: if (Local.isLocal(s)) tr("Свои серверы", "My servers") else hostOf(s.info.url),
+                        s.info.title?.takeIf { it.isNotBlank() } ?: if (Local.isLocal(s)) stringResource(R.string.settings_tv_my_servers) else hostOf(s.info.url),
                         if (Local.isLocal(s) || s.info.title.isNullOrBlank()) null else hostOf(s.info.url),
                         on
                     ) { onPick(s.id) }
                 }
             )
         }
-        BlockTitle(tr("Новая подписка для телевизора", "New subscription for the TV"))
+        BlockTitle(stringResource(R.string.settings_tv_new_sub))
         TextField(
             value = extra,
             onValueChange = onExtra,
@@ -228,7 +226,7 @@ internal fun TvSendForm(
         Spacer(Modifier.height(20.dp))
         Group(
             listOf(
-                Item(Glyph.Smartphone, MaterialShapes.Circle, tr("Синхронизировать HWID", "Sync HWID"), null, syncHwid, onClick = onSyncHwid)
+                Item(Glyph.Smartphone, MaterialShapes.Circle, stringResource(R.string.settings_tv_sync_hwid), null, syncHwid, onClick = onSyncHwid)
             )
         )
         Spacer(Modifier.height(8.dp))

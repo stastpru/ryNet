@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import dev.yzewe.rynet.vpn.RynetService.Companion.ACTION_LOCK_OFF

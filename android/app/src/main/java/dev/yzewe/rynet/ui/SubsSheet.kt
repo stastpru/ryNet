@@ -112,7 +112,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -130,6 +133,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
@@ -142,8 +146,6 @@ import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subscription
 import dev.yzewe.rynet.data.byRemarks
 import dev.yzewe.rynet.data.pinnedBy
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import java.text.Collator
 import java.util.IdentityHashMap
 import kotlinx.coroutines.delay
@@ -174,7 +176,7 @@ fun SubsSheet(
     }
     val list = rememberLazyListState()
     AppSheet(
-        title = tr("Подписки", "Subscriptions"),
+        title = stringResource(R.string.servers_subscriptions),
         onDismiss = {
             onDismiss()
             then?.invoke()
@@ -189,7 +191,7 @@ fun SubsSheet(
             ) {
                 if (subs.count { !Local.isLocal(it) } > 1) {
                     PillButton(
-                        if (refreshing.isEmpty()) tr("Обновить все", "Update all") else tr("Обновляю…", "Updating…"),
+                        if (refreshing.isEmpty()) stringResource(R.string.servers_update_all) else stringResource(R.string.servers_updating_dots),
                         onRefreshAll,
                         Modifier.weight(1f),
                         accent = false,
@@ -207,7 +209,7 @@ fun SubsSheet(
                     )
                 }
                 PillButton(
-                    if (subs.size > 1) tr("Добавить", "Add") else tr("Добавить подписку", "Add subscription"),
+                    if (subs.size > 1) stringResource(R.string.servers_add) else stringResource(R.string.servers_add_subscription),
                     { away(onAdd) },
                     Modifier.weight(1f),
                     padding = 16.dp,
@@ -244,9 +246,9 @@ fun SubsContent(
     confirm?.let { sub ->
         val local = Local.isLocal(sub)
         DeleteDialog(
-            if (local) tr("Удалить свои серверы?", "Delete your servers?") else tr("Удалить подписку?", "Delete subscription?"),
-            if (local) tr("Все добавленные вручную серверы будут удалены.", "All manually added servers will be deleted.") else tr("«${sub.info.title ?: sub.info.url}» и её серверы будут удалены.", "\"${sub.info.title ?: sub.info.url}\" and its servers will be deleted."),
-            tr("Удалить", "Delete"),
+            if (local) stringResource(R.string.servers_delete_local_title) else stringResource(R.string.servers_delete_sub_title),
+            if (local) stringResource(R.string.servers_delete_local_text) else stringResource(R.string.servers_delete_sub_text, sub.info.title ?: sub.info.url),
+            stringResource(R.string.servers_delete),
             onConfirm = { onDelete(sub) },
             onDismiss = { confirm = null }
         )
@@ -301,6 +303,7 @@ internal fun SubCard(
     val muted = if (selected) content.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
     val chip = if (selected) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f) else MaterialTheme.colorScheme.inner
     val title = sub.title
+    val res = LocalResources.current
     val src = remember { MutableInteractionSource() }
     var qr by remember { mutableStateOf(false) }
     if (qr) QrSheet(title, info.url) { qr = false }
@@ -317,7 +320,7 @@ internal fun SubCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = content, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(servers?.let { plural(it, "сервер", "сервера", "серверов", "server") }, (tr("обновлена ", "updated ") + ago(info.updatedAt, now)).takeIf { !local }).joinToString(" · "),
+                    listOfNotNull(servers?.let { pluralStringResource(R.plurals.servers_count, it, it) }, stringResource(R.string.servers_updated_ago, ago(res, info.updatedAt, now)).takeIf { !local }).joinToString(" · "),
                     color = muted,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
@@ -327,13 +330,13 @@ internal fun SubCard(
             if (!local) {
                 LocalSubEdit.current?.let { edit ->
                     IconButton(onClick = hapticOnClick { edit(sub) }, modifier = Modifier.size(40.dp)) {
-                        Icon(Glyph.Edit, tr("Изменить", "Edit"), tint = muted, modifier = Modifier.size(20.dp))
+                        Icon(Glyph.Edit, stringResource(R.string.servers_edit), tint = muted, modifier = Modifier.size(20.dp))
                     }
                 }
             }
             AnimatedVisibility(selected, enter = fadeIn(), exit = fadeOut()) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                    Icon(Glyph.Check, tr("Текущая", "Current"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                    Icon(Glyph.Check, stringResource(R.string.servers_current), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -342,9 +345,9 @@ internal fun SubCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(
                     when {
-                        info.total > 0 -> tr("${bytes(used)} из ${bytes(info.total)}", "${bytes(used)} of ${bytes(info.total)}")
-                        used > 0 -> bytes(used)
-                        else -> tr("без лимита", "unlimited")
+                        info.total > 0 -> stringResource(R.string.servers_used_of, bytes(res, used), bytes(res, info.total))
+                        used > 0 -> bytes(res, used)
+                        else -> stringResource(R.string.servers_unlimited)
                     },
                     icon = Glyph.Data,
                     container = chip,
@@ -355,9 +358,9 @@ internal fun SubCard(
                     val soon = left < 3 * DateUtils.DAY_IN_MILLIS
                     Chip(
                         when {
-                            left <= 0 -> tr("истекла", "expired")
-                            days == 0L -> tr("последний день", "last day")
-                            else -> tr("осталось $days дн.", "$days d left")
+                            left <= 0 -> stringResource(R.string.servers_expired)
+                            days == 0L -> stringResource(R.string.servers_last_day)
+                            else -> stringResource(R.string.servers_days_left, days)
                         },
                         icon = Glyph.Timer,
                         container = if (soon) MaterialTheme.colorScheme.errorContainer else chip,
@@ -392,7 +395,7 @@ internal fun SubCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (local) {
                 PillButton(
-                    tr("Добавить сервер", "Add server"),
+                    stringResource(R.string.servers_add_server),
                     onAdd,
                     Modifier.weight(1f),
                     accent = false,
@@ -403,7 +406,7 @@ internal fun SubCard(
                 )
             } else {
                 PillButton(
-                    if (loading) tr("Обновляю", "Updating") else tr("Обновить", "Update"), onRefresh, Modifier.weight(1f), enabled = !loading, accent = false, height = 44.dp,
+                    if (loading) stringResource(R.string.servers_updating) else stringResource(R.string.servers_update), onRefresh, Modifier.weight(1f), enabled = !loading, accent = false, height = 44.dp,
                     container = chip, contentColor = content,
                     leading = {
                         if (loading) {
@@ -415,12 +418,12 @@ internal fun SubCard(
                 )
             }
             info.supportUrl?.let { url ->
-                CircleIconButton(Glyph.Support, tr("Поддержка", "Support"), { onSupport(url) }, size = 44.dp, container = chip, tint = content)
+                CircleIconButton(Glyph.Support, stringResource(R.string.servers_support), { onSupport(url) }, size = 44.dp, container = chip, tint = content)
             }
-            if (!local) CircleIconButton(Glyph.Qr, tr("QR-код", "QR code"), { qr = true }, size = 44.dp, container = chip, tint = content)
+            if (!local) CircleIconButton(Glyph.Qr, stringResource(R.string.servers_qr_code), { qr = true }, size = 44.dp, container = chip, tint = content)
             CircleIconButton(
                 Glyph.Delete,
-                tr("Удалить", "Delete"),
+                stringResource(R.string.servers_delete),
                 onDelete,
                 size = 44.dp,
                 container = chip,

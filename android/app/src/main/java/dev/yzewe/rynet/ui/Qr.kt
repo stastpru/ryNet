@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,7 +48,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 
 object QrScanner {
     fun subUrl(text: String): String? {
@@ -154,7 +155,7 @@ fun QrSheet(title: String, text: String, onDismiss: () -> Unit) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(
-                    tr("Скопировать", "Copy"),
+                    stringResource(R.string.settings_qr_copy),
                     { clipboard.setText(AnnotatedString(text)) },
                     Modifier.weight(1f),
                     accent = false,
@@ -163,7 +164,7 @@ fun QrSheet(title: String, text: String, onDismiss: () -> Unit) {
                     leading = { Icon(Glyph.Copy, null, modifier = Modifier.size(20.dp)) }
                 )
                 PillButton(
-                    tr("Поделиться", "Share"),
+                    stringResource(R.string.settings_qr_share),
                     {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                         runCatching { ctx.startActivity(Intent.createChooser(send, title)) }

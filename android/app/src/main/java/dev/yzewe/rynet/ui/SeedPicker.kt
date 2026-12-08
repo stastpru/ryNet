@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -54,16 +55,16 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Settings
-import dev.yzewe.rynet.tr
 
 private val PRESETS = listOf(
-    0 to { tr("Фирменный", "Default") },
-    0xFF0061A4.toInt() to { tr("Синий", "Blue") },
-    0xFF6750A4.toInt() to { tr("Фиолетовый", "Violet") },
-    0xFFB4236B.toInt() to { tr("Розовый", "Rose") },
-    0xFFC4501F.toInt() to { tr("Оранжевый", "Orange") },
-    0xFF5E7C16.toInt() to { tr("Зелёный", "Green") }
+    0 to R.string.seed_default,
+    0xFF0061A4.toInt() to R.string.seed_blue,
+    0xFF6750A4.toInt() to R.string.seed_violet,
+    0xFFB4236B.toInt() to R.string.seed_rose,
+    0xFFC4501F.toInt() to R.string.seed_orange,
+    0xFF5E7C16.toInt() to R.string.seed_green
 )
 
 internal val HasWallpaperColors: Boolean get() = Build.VERSION.SDK_INT >= 31
@@ -95,11 +96,11 @@ internal fun SeedSwatches(settings: Settings, onChange: (Settings) -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         PRESETS.forEachIndexed { i, (seed, name) ->
-            Swatch(presets[i], settings.seedColor == seed, name()) {
+            Swatch(presets[i], settings.seedColor == seed, stringResource(name)) {
                 onChange(settings.copy(wallpaperColors = false, seedColor = seed))
             }
         }
-        Swatch(customColors, custom != null, tr("Свой цвет", "Custom color"), badge = if (custom != null) Glyph.Edit else Glyph.Palette) {
+        Swatch(customColors, custom != null, stringResource(R.string.seed_custom), badge = if (custom != null) Glyph.Edit else Glyph.Palette) {
             picking = true
         }
     }
@@ -165,13 +166,14 @@ private fun SeedSheet(start: Double, dark: Boolean, onPick: (Double) -> Unit, on
     val hue = slider.value
     var close by remember { mutableLongStateOf(0L) }
     val preview = remember(hue.toInt(), dark) { Seed.swatch(Seed.fromHue(hue.toDouble()), dark) }
+    val hueLabel = stringResource(R.string.seed_hue)
     AppSheet(
-        title = tr("Свой цвет", "Custom color"),
+        title = stringResource(R.string.seed_custom),
         onDismiss = onDismiss,
         dismissRequestId = close,
         footer = {
             PillButton(
-                tr("Готово", "Done"),
+                stringResource(R.string.seed_done),
                 {
                     onPick(hue.toDouble())
                     close++
@@ -187,7 +189,7 @@ private fun SeedSheet(start: Double, dark: Boolean, onPick: (Double) -> Unit, on
             Slider(
                 state = slider,
                 onValueChange = { slider.value = it },
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = tr("Оттенок", "Hue") },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = hueLabel },
                 colors = SliderDefaults.colors(thumbColor = preview.first),
                 track = { HueTrack() }
             )

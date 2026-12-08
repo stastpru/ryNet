@@ -31,7 +31,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,11 +49,12 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.TvLink
-import dev.yzewe.rynet.tr
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -66,6 +66,7 @@ fun OnboardingScreen(
     onFixHwid: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     onTvOffer: (TvLink.Offer) -> Unit = {},
+    done: Boolean = false,
     tvReceive: (suspend (TvLink.Payload) -> String?)? = null,
     onSubmit: (String) -> Unit
 ) {
@@ -74,7 +75,7 @@ fun OnboardingScreen(
     val fieldFocus = remember { FocusRequester() }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var scanError by rememberSaveable { mutableStateOf<String?>(null) }
-    val submit = { if (!loading && url.isNotBlank()) onSubmit(url.trim()) }
+    val submit = { if (!loading && !done && url.isNotBlank()) onSubmit(url.trim()) }
     var scanning by rememberSaveable { mutableStateOf(false) }
     val scan = {
         scanError = null
@@ -89,7 +90,7 @@ fun OnboardingScreen(
                     onTvOffer(tv)
                 } else {
                     when (val u = if (dev.yzewe.rynet.data.Local.isServers(text)) text.trim() else QrScanner.subUrl(text)) {
-                        null -> scanError = tr("В QR-коде нет ссылки на подписку или сервер", "No subscription or server link in the QR code")
+                        null -> scanError = ctx.getString(R.string.settings_onboarding_no_link)
 
                         else -> {
                             url = u
@@ -118,7 +119,7 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                val title = if (onBack == null) tr("Добавьте подписку", "Add a subscription") else tr("Новая подписка", "New subscription")
+                val title = if (onBack == null) stringResource(R.string.settings_onboarding_add) else stringResource(R.string.settings_onboarding_new)
                 val field: @Composable () -> Unit = {
                     OutlinedTextField(
                         value = url,
@@ -126,13 +127,26 @@ fun OnboardingScreen(
                             url = it
                             scanError = null
                         },
-                        label = { Text(tr("Подписка или сервер", "Subscription or server")) },
+                        label = { Text(stringResource(R.string.settings_onboarding_field)) },
                         maxLines = 3,
                         isError = (scanError ?: error) != null,
                         supportingText = (scanError ?: error)?.let { { Text(it) } },
                         trailingIcon = {
-                            IconButton(onClick = { clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { url = it } }) {
-                                Icon(Glyph.Paste, contentDescription = tr("Вставить", "Paste"))
+                            Row {
+                                IconButton(onClick = {
+                                    clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                                        url = it
+                                        scanError = null
+                                        if (!loading && !done) onSubmit(it)
+                                    }
+                                }) {
+                                    Icon(Glyph.Paste, contentDescription = stringResource(R.string.settings_onboarding_paste))
+                                }
+                                if (tvReceive == null) {
+                                    IconButton(onClick = scan, enabled = !loading) {
+                                        Icon(Glyph.QrScan, contentDescription = stringResource(R.string.settings_onboarding_scan))
+                                    }
+                                }
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
@@ -145,7 +159,7 @@ fun OnboardingScreen(
                             onClick = { onFixHwid?.invoke() },
                             shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.padding(top = 8.dp)
-                        ) { Text(tr("Передать ID устройства (HWID) и повторить", "Send device ID (HWID) and retry")) }
+                        ) { Text(stringResource(R.string.settings_onboarding_fix_hwid)) }
                     }
                 }
                 if (tvReceive != null) {
@@ -159,22 +173,11 @@ fun OnboardingScreen(
                         }
                     }
                 } else {
-                    LoadingLogo(MaterialShapes.Cookie9Sided, Modifier.size(136.dp))
+                    DotGlobe(loading, done, scanError ?: error, Modifier.size(176.dp))
                     Spacer(Modifier.height(32.dp))
                     Text(title, style = MaterialTheme.typography.displaySmallEmphasized, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(Modifier.height(32.dp))
                     field()
-                    Spacer(Modifier.height(8.dp))
-                    FilledTonalButton(
-                        onClick = scan,
-                        enabled = !loading,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                    ) {
-                        Icon(Glyph.QrScan, null, Modifier.size(22.dp))
-                        Spacer(Modifier.size(10.dp))
-                        Text(tr("Сканировать QR-код", "Scan QR code"), style = MaterialTheme.typography.labelLarge)
-                    }
                 }
             }
         }
@@ -184,22 +187,29 @@ fun OnboardingScreen(
         if (onSettings != null) {
             CircleIconButton(
                 Glyph.Settings,
-                tr("Настройки", "Settings"),
+                stringResource(R.string.settings_title),
                 onSettings,
                 Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 8.dp).focusProperties { down = fieldFocus }
             )
         }
-        Button(
-            onClick = submit,
-            enabled = !loading && url.isNotBlank(),
-            shapes = ButtonDefaults.shapes(),
-            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
+        androidx.compose.animation.AnimatedVisibility(
+            url.isNotBlank() || loading,
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            if (loading) {
-                LoadingIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary)
-            } else {
-                Text(tr("Продолжить", "Continue"), style = MaterialTheme.typography.labelLarge)
+            Button(
+                onClick = submit,
+                enabled = !loading && !done && url.isNotBlank(),
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+                modifier = Modifier.padding(16.dp).fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
+            ) {
+                if (loading) {
+                    LoadingIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Text(stringResource(R.string.settings_onboarding_continue), style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

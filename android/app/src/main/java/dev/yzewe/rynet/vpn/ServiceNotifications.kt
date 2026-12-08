@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import dev.yzewe.rynet.vpn.RynetService.Companion.ACTION_CONNECT
@@ -101,14 +100,14 @@ internal fun RynetService.accent(s: Settings): Int? = when {
     else -> BRAND_ACCENT
 }
 
-internal fun RynetService.notifyPaused(sel: Selection) {
-    getSystemService(NotificationManager::class.java).notify(PAUSE_ID, pausedNotification(sel, wifi = false))
+internal fun RynetService.notifyPaused(sel: Selection, elapsed: Long = 0, title: String = "") {
+    getSystemService(NotificationManager::class.java).notify(PAUSE_ID, pausedNotification(sel, wifi = false, elapsed = elapsed, title = title))
 }
 
-internal fun RynetService.pausedNotification(sel: Selection, wifi: Boolean): Notification {
+internal fun RynetService.pausedNotification(sel: Selection, wifi: Boolean, elapsed: Long = 0, title: String = ""): Notification {
     val nm = getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(PAUSED) == null) {
-        nm.createNotificationChannel(NotificationChannel(PAUSED, tr("Пауза", "Pause"), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(PAUSED, getString(R.string.notif_pause_channel), NotificationManager.IMPORTANCE_LOW))
     }
     val resume = Intent(this, RynetService::class.java).setAction(ACTION_CONNECT)
         .putExtra(EXTRA_SUB, sel.sub).putExtra(EXTRA_PROFILE, sel.profile)
@@ -117,21 +116,37 @@ internal fun RynetService.pausedNotification(sel: Selection, wifi: Boolean): Not
     val open = PendingIntent.getActivity(this, 0, Intent(this, HomeActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val b = builder(PAUSED)
         .setSmallIcon(notifIcon())
-        .setContentTitle(if (wifi) tr("VPN на паузе · Wi-Fi", "VPN paused · Wi-Fi") else tr("VPN на паузе", "VPN paused"))
+        .setContentTitle(if (wifi) getString(R.string.notif_paused_wifi) else getString(R.string.notif_paused))
         .setContentIntent(open)
         .setWhen(System.currentTimeMillis())
         .setShowWhen(true)
         .setUsesChronometer(true)
-        .addAction(Notification.Action.Builder(null, tr("Продолжить", "Resume"), go).build())
+        .addAction(Notification.Action.Builder(null, getString(R.string.notif_resume), go).build())
+    val off = PendingIntent.getService(
+        this,
+        4,
+        Intent(this, RynetService::class.java).setAction(ACTION_DISCONNECT).putExtra(EXTRA_REASON, "notification"),
+        PendingIntent.FLAG_IMMUTABLE
+    )
+    val settings = Settings.load(this)
+    val live = !wifi && Build.VERSION.SDK_INT >= 36 && settings.requestsLiveUpdate(Build.VERSION.SDK_INT)
     if (wifi) {
-        b.setContentText(tr("Включится снова, когда телефон уйдёт с Wi-Fi", "Comes back when the phone leaves Wi-Fi"))
-        val off = PendingIntent.getService(
-            this,
-            4,
-            Intent(this, RynetService::class.java).setAction(ACTION_DISCONNECT).putExtra(EXTRA_REASON, "notification"),
-            PendingIntent.FLAG_IMMUTABLE
-        )
-        b.addAction(Notification.Action.Builder(null, tr("Выключить", "Turn off"), off).build())
+        b.setContentText(getString(R.string.notif_paused_wifi_text))
+        b.addAction(Notification.Action.Builder(null, getString(R.string.notif_turn_off), off).build())
+    } else if (live && Build.VERSION.SDK_INT >= 36) {
+        if (title.isNotBlank()) b.setContentText(title)
+        val flag = if (settings.liveChip == dev.yzewe.rynet.data.LiveChip.Flag) FlagPair.find(title)?.value else null
+        b.setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setUsesChronometer(false)
+            .setShortCriticalText(flag ?: dev.yzewe.rynet.ui.uptime(resources, elapsed))
+            .addAction(Notification.Action.Builder(null, getString(R.string.notif_turn_off), off).build())
+        try {
+            b.setRequestPromotedOngoing(true)
+        } catch (_: NoSuchMethodError) {
+            b.addExtras(android.os.Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+        }
     }
     return b.build()
 }
@@ -139,12 +154,12 @@ internal fun RynetService.pausedNotification(sel: Selection, wifi: Boolean): Not
 internal fun RynetService.notifySwitched(from: String, to: String, why: String) {
     val nm = getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ALERTS) == null) {
-        nm.createNotificationChannel(NotificationChannel(ALERTS, tr("Сервер недоступен", "Server unavailable"), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(ALERTS, getString(R.string.notif_alerts_channel), NotificationManager.IMPORTANCE_DEFAULT))
     }
     val open = PendingIntent.getActivity(this, 0, Intent(this, HomeActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val n = builder(ALERTS)
         .setSmallIcon(notifIcon())
-        .setContentTitle(tr("«$from» не отвечает — переключились на «$to»", "\"$from\" isn't responding — switched to \"$to\""))
+        .setContentTitle(getString(R.string.notif_switched, from, to))
         .setContentText(why)
         .setContentIntent(open)
         .setAutoCancel(true)
@@ -155,7 +170,7 @@ internal fun RynetService.notifySwitched(from: String, to: String, why: String) 
 internal fun RynetService.notifyStillFailing(l: Live) {
     val nm = getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ALERTS) == null) {
-        nm.createNotificationChannel(NotificationChannel(ALERTS, tr("Сервер недоступен", "Server unavailable"), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(ALERTS, getString(R.string.notif_alerts_channel), NotificationManager.IMPORTANCE_DEFAULT))
     }
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     val pick = PendingIntent.getActivity(
@@ -168,25 +183,19 @@ internal fun RynetService.notifyStillFailing(l: Live) {
     val retry = if (Build.VERSION.SDK_INT >= 26) PendingIntent.getForegroundService(this, 10, again, flags) else PendingIntent.getService(this, 10, again, flags)
     val minutes = (FAILING_ALERT_MS / 60_000L).toInt()
     val text = if (Settings.load(this).autoSelect) {
-        tr(
-            "Соединения через него не проходят уже $minutes мин, а автовыбор не нашёл замену. Выберите другой сервер.",
-            "Nothing has gone through it for $minutes min, and auto select found no replacement. Pick another server."
-        )
+        getString(R.string.notif_failing_auto, minutes)
     } else {
-        tr(
-            "Соединения через него не проходят уже $minutes мин. Выберите другой сервер или включите автовыбор.",
-            "Nothing has gone through it for $minutes min. Pick another server or turn on auto select."
-        )
+        getString(R.string.notif_failing, minutes)
     }
     val n = builder(ALERTS)
         .setSmallIcon(notifIcon())
-        .setContentTitle(tr("«${l.title}» не отвечает", "\"${l.title}\" isn't responding"))
+        .setContentTitle(getString(R.string.notif_failing_title, l.title))
         .setContentText(text)
         .setStyle(Notification.BigTextStyle().bigText(text))
         .setContentIntent(pick)
         .setAutoCancel(true)
-        .addAction(Notification.Action.Builder(null, tr("Повторить", "Retry"), retry).build())
-        .addAction(Notification.Action.Builder(null, tr("Другой сервер", "Another server"), pick).build())
+        .addAction(Notification.Action.Builder(null, getString(R.string.notif_retry), retry).build())
+        .addAction(Notification.Action.Builder(null, getString(R.string.notif_another_server), pick).build())
         .build()
     Diag.event(this, "vpn", "state" to "failing_alert", "profile" to l.profile)
     nm.notify(FAILING_ALERT_ID, n)
@@ -195,12 +204,12 @@ internal fun RynetService.notifyStillFailing(l: Live) {
 internal fun RynetService.notifyDead(why: String) {
     val nm = getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ALERTS) == null) {
-        nm.createNotificationChannel(NotificationChannel(ALERTS, tr("Сервер недоступен", "Server unavailable"), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(ALERTS, getString(R.string.notif_alerts_channel), NotificationManager.IMPORTANCE_DEFAULT))
     }
     val open = PendingIntent.getActivity(this, 0, Intent(this, HomeActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val n = builder(ALERTS)
         .setSmallIcon(notifIcon())
-        .setContentTitle(tr("Сервер не отвечает — переподключаюсь", "Server isn't responding — reconnecting"))
+        .setContentTitle(getString(R.string.notif_dead))
         .setContentText(why)
         .setStyle(Notification.BigTextStyle().bigText(why))
         .setContentIntent(open)
@@ -219,9 +228,9 @@ internal fun RynetService.details(l: Live): Details {
     } else {
         0L to 0L
     }
-    val ping = lastPing?.let { tr(" · $it мс", " · $it ms") }.orEmpty()
+    val ping = lastPing?.let { getString(R.string.notif_ping, it) }.orEmpty()
     val text = "↓ ${speed(down)} · ↑ ${speed(up)}$ping"
-    val big = stats?.let { text + "\n" + tr("Принято ${size(it.down)} · отдано ${size(it.up)}", "Received ${size(it.down)} · sent ${size(it.up)}") }
+    val big = stats?.let { text + "\n" + getString(R.string.notif_traffic, size(it.down), size(it.up)) }
     return Details(l.title, text, big)
 }
 
@@ -237,14 +246,14 @@ internal fun RynetService.notification(connected: Boolean, blocked: Boolean = fa
     )
     val b = builder(CHANNEL)
         .setSmallIcon(notifIcon())
-        .setContentTitle(if (blocked) tr("Трафик заблокирован: сработала защита от утечки", "Traffic blocked: leak protection active") else getString(if (connected) R.string.status_on else R.string.status_connecting))
+        .setContentTitle(if (blocked) getString(R.string.notif_blocked) else getString(if (connected) R.string.status_on else R.string.status_connecting))
         .setContentIntent(open)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(connected)
     if (connected && !blocked) {
         val pause = PendingIntent.getService(this, 2, Intent(this, RynetService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
-        b.addAction(Notification.Action.Builder(null, tr("Пауза", "Pause"), pause).build())
+        b.addAction(Notification.Action.Builder(null, getString(R.string.notif_pause), pause).build())
     }
     b.addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stop).build())
     val l = live
@@ -296,20 +305,20 @@ internal fun RynetService.startInForeground(connected: Boolean, blocked: Boolean
 }
 
 internal fun RynetService.size(b: Long): String = when {
-    b >= 1L shl 30 -> tr("%.1f ГБ", "%.1f GB").format(Lang.locale, b / (1L shl 30).toDouble())
-    b >= 1L shl 20 -> tr("%.1f МБ", "%.1f MB").format(Lang.locale, b / (1L shl 20).toDouble())
-    b >= 1L shl 10 -> tr("%d КБ", "%d KB").format(Lang.locale, b shr 10)
-    else -> tr("$b Б", "$b B")
+    b >= 1L shl 30 -> getString(R.string.notif_size_gb).format(Lang.locale, b / (1L shl 30).toDouble())
+    b >= 1L shl 20 -> getString(R.string.notif_size_mb).format(Lang.locale, b / (1L shl 20).toDouble())
+    b >= 1L shl 10 -> getString(R.string.notif_size_kb).format(Lang.locale, b shr 10)
+    else -> getString(R.string.notif_size_b, b)
 }
 
-internal fun RynetService.speed(bps: Long): String = size(bps) + tr("/с", "/s")
+internal fun RynetService.speed(bps: Long): String = size(bps) + getString(R.string.notif_per_second)
 
 private val FlagPair = Regex("[\\x{1F1E6}-\\x{1F1FF}]{2}")
 
 internal fun RynetService.chipText(kind: dev.yzewe.rynet.data.LiveChip, l: RynetService.Live): String? = when (kind) {
     dev.yzewe.rynet.data.LiveChip.Timer -> null
     dev.yzewe.rynet.data.LiveChip.Flag -> FlagPair.find(l.title)?.value
-    dev.yzewe.rynet.data.LiveChip.Ping -> lastPing?.takeIf { it > 0 }?.let { tr("$it мс", "$it ms") }
+    dev.yzewe.rynet.data.LiveChip.Ping -> lastPing?.takeIf { it > 0 }?.let { getString(R.string.notif_chip_ping, it) }
     dev.yzewe.rynet.data.LiveChip.Traffic -> coreStats()?.let { size(it.up + it.down) }
     dev.yzewe.rynet.data.LiveChip.Connections -> coreStats()?.let { (it.tcpActive + it.udpActive).toString() }
 }

@@ -1,5 +1,7 @@
 package dev.yzewe.rynet.data
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -12,6 +14,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class RuleCoverTest {
+    private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val smart = ModeRules.fromXray(ModeRules.FALLBACK).map { CoverSource(it, "smart") }
 
     private fun src(kind: ModeEntry.Kind, v: String, a: RuleAction = RuleAction.Direct, user: Boolean = false) = CoverSource(ModeEntry(kind, v, a), "x", user)
@@ -73,12 +76,12 @@ class RuleCoverTest {
         val set = RuleSet("a", name = "Mine", action = RuleAction.Proxy, domains = listOf("x.com"))
         val off = RuleSet("b", enabled = false, domains = listOf("y.com"))
         val st = Settings(routing = RoutingMode.Smart, sets = listOf(set, off), rules = listOf(Rule(RuleKind.Ip, "1.2.3.0/24", RuleAction.Block)))
-        val all = RuleCover.sources(st, ModeRules.fromXray(ModeRules.FALLBACK), emptyList())
+        val all = RuleCover.sources(ctx, st, ModeRules.fromXray(ModeRules.FALLBACK), emptyList())
         assertNull(RuleCover.find(RuleKind.Domain, "y.com", all))
         assertEquals(RuleAction.Block, RuleCover.find(RuleKind.Ip, "1.2.3.4", all)?.entry?.action)
         assertTrue(RuleCover.find(RuleKind.Domain, "x.com", all)!!.user)
         assertEquals(false, RuleCover.find(RuleKind.Domain, "a.ru", all)!!.user)
-        val global = RuleCover.sources(st.copy(routing = RoutingMode.Global), ModeRules.fromXray(ModeRules.FALLBACK), emptyList())
+        val global = RuleCover.sources(ctx, st.copy(routing = RoutingMode.Global), ModeRules.fromXray(ModeRules.FALLBACK), emptyList())
         assertNull(RuleCover.find(RuleKind.Domain, "a.ru", global))
     }
 
@@ -86,8 +89,8 @@ class RuleCoverTest {
         val sub = ModeRules.subscription(SubscriptionRules.parse("""{"DirectSites":["domain:video.example","geosite:x"],"DirectIp":["geoip:ru"]}"""))
         assertEquals(3, sub.size)
         val st = Settings(routing = RoutingMode.Subscription)
-        assertNotNull(RuleCover.find(RuleKind.Domain, "a.video.example", RuleCover.sources(st, emptyList(), sub)))
+        assertNotNull(RuleCover.find(RuleKind.Domain, "a.video.example", RuleCover.sources(ctx, st, emptyList(), sub)))
         val own = st.copy(rules = listOf(Rule(RuleKind.App, "org.app.one", RuleAction.Proxy)))
-        assertNull(RuleCover.find(RuleKind.Domain, "a.video.example", RuleCover.sources(own, emptyList(), sub)))
+        assertNull(RuleCover.find(RuleKind.Domain, "a.video.example", RuleCover.sources(ctx, own, emptyList(), sub)))
     }
 }

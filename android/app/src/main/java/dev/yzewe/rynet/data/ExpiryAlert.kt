@@ -1,19 +1,12 @@
 package dev.yzewe.rynet.data
 
 import android.content.Context
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
+import android.content.res.Resources
+import dev.yzewe.rynet.R
 import java.time.LocalDate
 import org.json.JSONObject
 
-data class ExpiryAlert(val sub: String, val title: String, val left: Long) {
-    val text: String
-        get() = if (left <= 0) {
-            tr("Подписка «$title» истекла", "Subscription \"$title\" has expired")
-        } else {
-            tr("Подписка «$title» истекает через ${span(left)}", "Subscription \"$title\" expires in ${span(left)}")
-        }
-
+data class ExpiryAlert(val sub: String, val title: String, val left: Long, val text: String) {
     companion object {
         private const val WINDOW = 3 * 24 * 3600_000L
         private const val FILE = "expiry_alerts.json"
@@ -25,7 +18,7 @@ data class ExpiryAlert(val sub: String, val title: String, val left: Long) {
                 val expire = s.info.expire.takeIf { it > 0 } ?: return@mapNotNull null
                 val left = expire * 1000 - now
                 if (left >= WINDOW || hidden.optString(s.id) == today) return@mapNotNull null
-                ExpiryAlert(s.id, s.title, left)
+                ExpiryAlert(s.id, s.title, left, text(ctx.resources, s.title, left))
             }.minByOrNull { it.left }
         }
 
@@ -35,15 +28,21 @@ data class ExpiryAlert(val sub: String, val title: String, val left: Long) {
 
         private fun hidden(ctx: Context): JSONObject = Store.read(ctx, FILE)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
 
-        internal fun span(ms: Long): String {
+        private fun text(res: Resources, title: String, left: Long): String = if (left <= 0) {
+            res.getString(R.string.servers_expiry_expired, title)
+        } else {
+            res.getString(R.string.servers_expiry_expires_in, title, span(res, left))
+        }
+
+        internal fun span(res: Resources, ms: Long): String {
             val hours = ms / 3600_000L
             val days = (hours / 24).toInt()
             val h = (hours % 24).toInt()
             return when {
-                days > 0 && h > 0 -> plural(days, "день", "дня", "дней", "day") + " " + plural(h, "час", "часа", "часов", "hour")
-                days > 0 -> plural(days, "день", "дня", "дней", "day")
-                h > 0 -> plural(h, "час", "часа", "часов", "hour")
-                else -> tr("меньше часа", "less than an hour")
+                days > 0 && h > 0 -> res.getQuantityString(R.plurals.servers_days, days, days) + " " + res.getQuantityString(R.plurals.servers_hours, h, h)
+                days > 0 -> res.getQuantityString(R.plurals.servers_days, days, days)
+                h > 0 -> res.getQuantityString(R.plurals.servers_hours, h, h)
+                else -> res.getString(R.string.servers_less_than_hour)
             }
         }
     }

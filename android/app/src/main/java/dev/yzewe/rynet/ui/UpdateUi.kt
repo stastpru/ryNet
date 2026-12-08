@@ -19,11 +19,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Update
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,18 +40,18 @@ fun UpdateSection() {
     var note by remember { mutableStateOf<String?>(null) }
 
     fun fail(e: Throwable) {
-        note = tr("Не удалось: ${e.message ?: e.javaClass.simpleName}", "Failed: ${e.message ?: e.javaClass.simpleName}")
+        note = ctx.getString(R.string.settings_update_failed, e.message ?: e.javaClass.simpleName)
     }
 
     val found = release
-    Header(tr("Обновление", "Update"))
+    Header(stringResource(R.string.settings_update))
     Group(
         listOf(
             Item(
                 Glyph.Download,
                 MaterialShapes.Cookie9Sided,
-                if (found == null) tr("Проверить обновления", "Check for updates") else tr("Установить ${found.version}", "Install ${found.version}"),
-                if (found == null) tr("Версия $version", "Version $version") else tr("Доступна новая версия, текущая $version", "A new version is available, installed $version"),
+                if (found == null) stringResource(R.string.settings_update_check) else stringResource(R.string.settings_update_install, found.version),
+                if (found == null) stringResource(R.string.settings_version, version) else stringResource(R.string.settings_update_available, version),
                 action = true,
                 busy = busy
             ) {
@@ -63,17 +63,17 @@ fun UpdateSection() {
                         runCatching { withContext(Dispatchers.IO) { Update.check(ctx) } }
                             .onSuccess { r ->
                                 release = r
-                                if (r == null) note = tr("Установлена последняя версия", "You have the latest version")
+                                if (r == null) note = ctx.getString(R.string.settings_update_latest)
                             }
                             .onFailure(::fail)
                         busy = false
                     }
                 } else if (!Update.canInstall(ctx)) {
-                    note = tr("Разрешите установку из ryNet и нажмите ещё раз", "Allow installs from ryNet and tap again")
+                    note = ctx.getString(R.string.settings_update_allow)
                     runCatching { ctx.startActivity(Update.permissionIntent(ctx)) }
                 } else {
                     busy = true
-                    note = tr("Скачивание…", "Downloading…")
+                    note = ctx.getString(R.string.settings_update_downloading)
                     scope.launch {
                         runCatching {
                             val file = withContext(Dispatchers.IO) {
@@ -82,7 +82,7 @@ fun UpdateSection() {
                                     val pct = (f * 100).toInt()
                                     if (f >= 0 && pct != last) {
                                         last = pct
-                                        note = tr("Скачивание: $pct%", "Downloading: $pct%")
+                                        note = ctx.getString(R.string.settings_update_progress, pct)
                                     }
                                 }
                             }
@@ -96,12 +96,12 @@ fun UpdateSection() {
         )
     )
     found?.news?.let { news ->
-        Text(tr("Что нового", "What's new"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp, top = 12.dp))
+        Text(stringResource(R.string.settings_update_news), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp, top = 12.dp))
         Column(Modifier.padding(start = 12.dp, top = 4.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
             Text(news.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         news.link?.let { link ->
-            TextButton({ runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) } }) { Text(tr("Открыть пост", "Open the post")) }
+            TextButton({ runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, link.toUri())) } }) { Text(stringResource(R.string.settings_update_open_post)) }
         }
     }
     note?.let {

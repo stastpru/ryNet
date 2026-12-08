@@ -154,8 +154,6 @@ import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
 import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.SubClient
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -626,7 +624,7 @@ internal fun <T> StepBlock(
     live: Boolean = false,
     onSelect: (T) -> Unit
 ) {
-    val c = MaterialTheme.colorScheme
+    val scheme = rememberUpdatedState(MaterialTheme.colorScheme)
     val view = LocalView.current
     val index = steps.indexOf(selected).coerceAtLeast(0)
     val latestSteps by rememberUpdatedState(steps)
@@ -658,11 +656,12 @@ internal fun <T> StepBlock(
             modifier = Modifier.alpha(alpha).fillMaxWidth().height(60.dp).semantics { stateDescription = label(steps[at]) },
             thumb = {
                 Box(Modifier.size(16.dp, 60.dp)) {
-                    Box(Modifier.align(Alignment.TopCenter).width(4.dp).height(36.dp).background(c.primary, RoundedCornerShape(2.dp)))
+                    Box(Modifier.align(Alignment.TopCenter).width(4.dp).height(36.dp).drawBehind { drawRoundRect(scheme.value.primary, cornerRadius = CornerRadius(2.dp.toPx())) })
                 }
             },
             track = { state ->
                 Canvas(Modifier.fillMaxWidth().height(60.dp)) {
+                    val c = scheme.value
                     val h = 16.dp.toPx()
                     val mid = 18.dp.toPx()
                     val top = mid - h / 2

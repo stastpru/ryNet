@@ -1,5 +1,6 @@
 package dev.yzewe.rynet.ui
 
+import android.content.res.Resources
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -80,10 +81,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.ExitIp
 import dev.yzewe.rynet.data.ExpiryAlert
 import dev.yzewe.rynet.data.Profile
@@ -91,13 +94,12 @@ import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.Status
 import dev.yzewe.rynet.data.SubInfo
 import dev.yzewe.rynet.data.VpnState
-import dev.yzewe.rynet.tr
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 internal const val CHAIN_ITEM = "\u0000chain"
 
-internal fun chainItem(d: HomeData) = SlideItem(CHAIN_ITEM, tr("Цепочка", "Chain"), d.via?.name?.let { tr("через $it", "via $it") }, icon = Glyph.Link, checked = d.chainOn)
+internal fun chainItem(res: Resources, d: HomeData) = SlideItem(CHAIN_ITEM, res.getString(R.string.servers_chain), d.via?.name?.let { res.getString(R.string.servers_via, it) }, icon = Glyph.Link, checked = d.chainOn)
 
 private val FLAG_W = 56.dp * 4 / 3
 private val FLAG_MID = 8.dp + FLAG_W / 2
@@ -119,12 +121,12 @@ internal fun ViaChip(p: Profile?, running: Boolean, menu: SlideMenuState, quick:
                 if (p != null) {
                     FlagIcon(p.flag, Modifier.size(width = 28.dp, height = 21.dp), MaterialTheme.shapes.extraSmall)
                     Spacer(Modifier.width(10.dp))
-                    Text(tr("через ", "via "), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+                    Text(stringResource(R.string.servers_via_prefix), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
                     Text(p.name, style = MaterialTheme.typography.labelLarge, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else {
                     Icon(Glyph.Link, contentDescription = null, tint = c.primary, modifier = Modifier.size(width = 28.dp, height = 18.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text(tr("Выберите первый сервер", "Choose first server"), style = MaterialTheme.typography.labelLarge, color = c.primary)
+                    Text(stringResource(R.string.servers_choose_first), style = MaterialTheme.typography.labelLarge, color = c.primary)
                 }
             }
         }
@@ -166,7 +168,7 @@ internal fun AlertBar(text: String, onClose: (() -> Unit)?, action: String? = nu
             Spacer(Modifier.width(12.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = c.onSurface, modifier = Modifier.weight(1f))
             if (action != null) androidx.compose.material3.TextButton(onClick = onAction) { Text(action) }
-            if (onClose != null) IconButton(onClick = onClose) { Icon(Glyph.Close, contentDescription = tr("Скрыть", "Hide"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
+            if (onClose != null) IconButton(onClick = onClose) { Icon(Glyph.Close, contentDescription = stringResource(R.string.servers_hide), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
         }
     }
 }

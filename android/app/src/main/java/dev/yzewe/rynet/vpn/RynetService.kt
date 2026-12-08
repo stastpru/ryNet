@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import java.net.Inet4Address
@@ -180,8 +179,9 @@ class RynetService : VpnService() {
                     if (idle()) stopSelf(startId)
                     return START_NOT_STICKY
                 }
+                val elapsed = if (l.since > 0) System.currentTimeMillis() - l.since else 0L
                 disconnect("pause")
-                notifyPaused(Selection(l.sub, l.profile))
+                notifyPaused(Selection(l.sub, l.profile), elapsed, l.title)
                 return START_NOT_STICKY
             }
 
@@ -373,7 +373,7 @@ class RynetService : VpnService() {
             }
         }
         if (sel == null) {
-            fail(tr("Не выбран сервер", "No server selected"))
+            fail(getString(R.string.vpn_no_server_selected))
             return
         }
         val gen = ++generation
@@ -407,26 +407,26 @@ class RynetService : VpnService() {
 
     private fun establish(requested: Selection, gen: Int, retry: Int) {
         val t0 = SystemClock.elapsedRealtime()
-        val config = Subs.body(this, requested.sub) ?: error(tr("Нет подписки", "No subscription"))
+        val config = Subs.body(this, requested.sub) ?: error(getString(R.string.vpn_no_subscription))
         val settings = Settings.load(this)
         val all = Subscription.parse(config)
         val sel = if (all.byRemarks(requested.profile) != null) {
             requested
         } else {
             replacement(requested, all)
-                ?: error(tr("Профиль «${requested.profile}» не найден", "Profile \"${requested.profile}\" not found"))
+                ?: error(getString(R.string.vpn_profile_not_found, requested.profile))
         }
         val profile = sel.profile
         val p = all.byRemarks(profile)!!
         if (!p.supported) {
             val why = p.reason?.substringBefore('`')?.trim()?.trimEnd(':')?.takeIf { it.isNotEmpty() }
             Diag.event(this, "vpn", "state" to "unsupported", "kind" to p.kind, "reason" to (why ?: ""))
-            error(tr("${p.kind.ifEmpty { "Этот профиль" }} не поддерживается", "${p.kind.ifEmpty { "This profile" }} is not supported") + (why?.let { ": $it" } ?: ""))
+            error(getString(R.string.vpn_not_supported, p.kind.ifEmpty { getString(R.string.vpn_this_profile) }) + (why?.let { ": $it" } ?: ""))
         }
 
         val entry = Tune.entry(this, settings, sel)
-        if (settings.chainEntry() != null && settings.chainEntry() != sel && entry == null) error(tr("Цепочка: входной сервер не найден", "Chain: entry server not found"))
-        if (entry != null && !entry.supported) error(tr("Цепочка: вход «${entry.name}» не поддерживается", "Chain: entry \"${entry.name}\" is not supported"))
+        if (settings.chainEntry() != null && settings.chainEntry() != sel && entry == null) error(getString(R.string.vpn_chain_entry_missing))
+        if (entry != null && !entry.supported) error(getString(R.string.vpn_chain_entry_unsupported, entry.name))
         val names = (p.hosts + entry?.hosts.orEmpty()).distinct()
         var hosts = resolveHosts(names)
         if (handle != 0L && names.any { !hosts.has(it) }) {
@@ -472,7 +472,7 @@ class RynetService : VpnService() {
             } else {
                 val builder = tunBuilder(settings, mtu)
                 if (gen != generation) return
-                builder.establish() ?: error(tr("Нет разрешения на VPN", "No VPN permission"))
+                builder.establish() ?: error(getString(R.string.vpn_no_permission))
             }
             val prev = synchronized(lock) {
                 if (off) {
@@ -488,6 +488,7 @@ class RynetService : VpnService() {
             tEstablish = SystemClock.elapsedRealtime()
             val next = try {
                 CaRoots.ensure()
+                dev.yzewe.rynet.data.Plugins.init(this).forEach { Diag.event(this, "plugin", "error" to it) }
                 Native.start(this, fd, config, profile, hosts.toString(), mtu, Geo.dir(this).path, coreOptions(settings, sel))
             } catch (e: Throwable) {
                 if (fd >= 0) ParcelFileDescriptor.adoptFd(fd).close()
@@ -568,7 +569,7 @@ class RynetService : VpnService() {
                 JSONObject(Native.ping(this, config, JSONArray(listOf(sel.profile)).toString(), PingMode.Proxy.code, 1, timeout, null, settings.pingUrl, tune)).opt(sel.profile)
             }.getOrElse { return it.message ?: it.toString() }
             if (r is Number && r.toInt() >= 0) return null
-            why = (r as? String)?.takeIf { it.isNotBlank() } ?: tr("Таймаут: сервер не ответил вовремя", "Timeout: the server didn't respond in time")
+            why = (r as? String)?.takeIf { it.isNotBlank() } ?: getString(R.string.vpn_timeout)
             if (Pings.classify(why).first != Pings.TIMEOUT) break
         }
         return why
@@ -910,7 +911,7 @@ class RynetService : VpnService() {
         main.post {
             if (gen != generation) return@post
             stopCore()
-            VpnState.publish(this, VpnState(Status.Connecting, sel.profile, error = tr("$why · повтор ${retry + 1} из $CONNECT_RETRIES", "$why · retry ${retry + 1} of $CONNECT_RETRIES")))
+            VpnState.publish(this, VpnState(Status.Connecting, sel.profile, error = getString(R.string.vpn_retry_of, why, retry + 1, CONNECT_RETRIES)))
             main.postDelayed({ if (gen == generation) connect(sel, retry + 1) }, CONNECT_RETRY_MS * (retry + 1))
         }
         return true
@@ -976,7 +977,7 @@ class RynetService : VpnService() {
             val ours = synchronized(lock) { handle.let { h -> h != 0L && Native.coreTid(h) == tid } }
             if (ours) {
                 Diag.event(this, "vpn", "state" to "core-exit", "error" to reason)
-                runCatching { fail(tr("Ядро остановилось: $reason", "Core stopped: $reason")) }
+                runCatching { fail(getString(R.string.vpn_core_stopped, reason)) }
             }
         }
     }
@@ -1159,7 +1160,7 @@ class RynetService : VpnService() {
         if (!switching.compareAndSet(false, true)) return
         Thread({
             try {
-                if (!switchAway(l, tr("соединения не устанавливаются", "connections keep failing"), gen, verified = false) && switchMissed != "server answers") {
+                if (!switchAway(l, getString(R.string.vpn_connections_failing), gen, verified = false) && switchMissed != "server answers") {
                     showOnly()
                 }
             } finally {

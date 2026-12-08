@@ -126,7 +126,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -144,6 +146,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
@@ -153,8 +156,6 @@ import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
 import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.SubClient
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -165,7 +166,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val RULES_HINT: String
-    get() = tr("# После списка правил, до «Остальное». Цели: DIRECT, REJECT, PROXY.", "# After the rule list, before the final match. Targets: DIRECT, REJECT, PROXY.") + """
+    @Composable get() = stringResource(R.string.rules_text_hint) + """
 DOMAIN-KEYWORD,sber,DIRECT
 GEOSITE,category-ads-all,REJECT
 RULE-SET,https://example.com/list.txt,DIRECT"""
@@ -177,27 +178,28 @@ fun RulesTextScreen(initial: String, onSave: (String) -> Unit, onBack: () -> Uni
     var note by rememberSaveable { mutableStateOf<String?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Scaffold(containerColor = MaterialTheme.colorScheme.page, topBar = { PageTopBar(tr("Свои правила", "Custom rules"), true, onBack) }) { pad ->
+    val res = LocalResources.current
+    Scaffold(containerColor = MaterialTheme.colorScheme.page, topBar = { PageTopBar(stringResource(R.string.rules_text_title), true, onBack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().padding(16.dp)) {
             androidx.compose.material3.OutlinedButton(
                 onClick = {
                     val input = clipboard.getText()?.text?.trim().orEmpty()
                     scope.launch {
                         note = runCatching {
-                            if (input.isEmpty()) error(tr("Буфер пуст: скопируйте ссылку профиля Happ или v2RayTun", "The clipboard is empty: copy a Happ or v2RayTun profile link"))
+                            if (input.isEmpty()) error(res.getString(R.string.rules_text_clipboard_empty))
                             val r = withContext(Dispatchers.Default) { org.json.JSONObject(Native.importRules(input)) }
                             text = r.getString("rules")
                             val skipped = r.getJSONArray("skipped").length()
                             if (skipped == 0) {
-                                tr("Правила импортированы", "Rules imported")
+                                res.getString(R.string.rules_text_imported)
                             } else {
-                                tr("Правила импортированы, пропущено записей: $skipped", "Rules imported, skipped entries: $skipped")
+                                res.getString(R.string.rules_text_imported_skipped, skipped)
                             }
-                        }.getOrElse { it.message ?: tr("Не удалось разобрать профиль", "Couldn't parse the profile") }
+                        }.getOrElse { it.message ?: res.getString(R.string.rules_text_parse_failed) }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(tr("Импорт из Happ / v2RayTun (буфер)", "Import from Happ / v2RayTun (clipboard)")) }
+            ) { Text(stringResource(R.string.rules_text_import)) }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
@@ -209,7 +211,7 @@ fun RulesTextScreen(initial: String, onSave: (String) -> Unit, onBack: () -> Uni
                 modifier = Modifier.fillMaxWidth().weight(1f).remoteField(MaterialTheme.shapes.large)
             )
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { onSave(text) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(tr("Сохранить", "Save")) }
+            Button(onClick = { onSave(text) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.rules_save)) }
         }
     }
 }

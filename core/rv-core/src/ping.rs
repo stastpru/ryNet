@@ -93,7 +93,7 @@ impl ProbeUrl {
         let path = if path.starts_with('?') { format!("/{path}") } else { path.to_string() };
         (!host.is_empty()).then(|| ProbeUrl { https, host: host.to_string(), port, path, strict: false, body, within, alt: Vec::new() })
     }
-    fn authority(&self) -> String {
+    pub(crate) fn authority(&self) -> String {
         let host = if self.host.contains(':') { format!("[{}]", self.host) } else { self.host.clone() };
         if self.port == if self.https { 443 } else { 80 } { host } else { format!("{host}:{}", self.port) }
     }
@@ -565,6 +565,21 @@ impl Default for Opts {
     }
 }
 
+pub fn shared_key_limit(parallel: usize) -> usize {
+    (parallel / 4).max(2)
+}
+
+fn one_key_for_all(p: &Profile) -> bool {
+    #[cfg(feature = "plugins")]
+    if let Some(ob) = p.main_outbound()
+        && let rv_config::OutboundKind::Plugin { protocol, .. } = &ob.kind
+    {
+        return crate::plugin::for_protocol(protocol).is_some_and(|pl| pl.manifest.kind == crate::plugin::manifest::Kind::Tunnel);
+    }
+    let _ = p;
+    false
+}
+
 pub async fn ping_stream(
     profiles: Vec<Profile>,
     mode: Mode,
@@ -575,6 +590,7 @@ pub async fn ping_stream(
     let n = profiles.len();
     let limit = if opts.parallel == 0 { n.max(1) } else { opts.parallel };
     let gate = std::rc::Rc::new(tokio::sync::Semaphore::new(limit));
+    let shared_key = std::rc::Rc::new(tokio::sync::Semaphore::new(shared_key_limit(limit)));
     let url = std::rc::Rc::new(opts.url.clone());
     let cancel = opts.cancel;
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -582,9 +598,11 @@ pub async fn ping_stream(
     for (i, p) in profiles.into_iter().enumerate() {
         let protect = protect.clone();
         let gate = gate.clone();
+        let shared_key = shared_key.clone();
         let tx = tx.clone();
         let url = url.clone();
         local.spawn_local(async move {
+            let _key = if one_key_for_all(&p) { Some(shared_key.acquire().await) } else { None };
             let _permit = gate.acquire().await;
             let r = ping_url(&p, mode, protect, opts.timeout, &url).await.map_err(|e| {
                 tracing::debug!("ping {}: {e}", p.remarks);

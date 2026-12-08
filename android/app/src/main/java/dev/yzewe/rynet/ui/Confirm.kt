@@ -22,15 +22,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.hostOf
-import dev.yzewe.rynet.tr
 
 @Composable
-fun DeleteDialog(title: String, text: String, confirmText: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteDialog(title: String, text: String, confirmText: String, onConfirm: () -> Unit, onDismiss: () -> Unit, dismissText: String? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyph.Delete, contentDescription = null) },
@@ -44,7 +45,7 @@ fun DeleteDialog(title: String, text: String, confirmText: String, onConfirm: ()
                 Text(confirmText, color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissText ?: stringResource(R.string.servers_cancel)) } }
     )
 }
 
@@ -53,7 +54,7 @@ fun RenameDialog(current: String, onConfirm: (String) -> Unit, onDismiss: () -> 
     var name by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Название", "Name")) },
+        title = { Text(stringResource(R.string.servers_name)) },
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
@@ -67,9 +68,9 @@ fun RenameDialog(current: String, onConfirm: (String) -> Unit, onDismiss: () -> 
             TextButton(onClick = {
                 onDismiss()
                 onConfirm(name.trim())
-            }, enabled = name.isNotBlank()) { Text(tr("Готово", "Done")) }
+            }, enabled = name.isNotBlank()) { Text(stringResource(R.string.servers_done)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.servers_cancel)) } }
     )
 }
 
@@ -80,11 +81,11 @@ fun ServerDnsDialog(name: String, current: String, onConfirm: (String) -> Unit, 
     var choice by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(current) }
     var text by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(if (custom) current else "") }
     val valid = text.split(Regex("[\\s,]+")).filter { it.isNotEmpty() }.let { it.isNotEmpty() && it.all { a -> DNS_ADDRESS.matches(a) } }
-    val options = listOf("" to tr("Как в настройках", "As in settings")) + presets.map { it.second to it.first }
+    val options = listOf("" to stringResource(R.string.servers_dns_as_in_settings)) + presets.map { it.second to it.first }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyph.Globe, contentDescription = null) },
-        title = { Text(tr("DNS для «$name»", "DNS for \"$name\"")) },
+        title = { Text(stringResource(R.string.servers_dns_for, name)) },
         text = {
             androidx.compose.foundation.layout.Column(Modifier.selectableGroup()) {
                 val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
@@ -96,7 +97,7 @@ fun ServerDnsDialog(name: String, current: String, onConfirm: (String) -> Unit, 
                         focusManager.clearFocus()
                     }
                 }
-                DnsChoice(tr("Свой", "Custom"), custom) {
+                DnsChoice(stringResource(R.string.servers_dns_custom), custom) {
                     custom = true
                     focus.requestFocus()
                 }
@@ -121,9 +122,9 @@ fun ServerDnsDialog(name: String, current: String, onConfirm: (String) -> Unit, 
             TextButton(onClick = {
                 onDismiss()
                 onConfirm(if (custom) text.trim() else choice)
-            }, enabled = !custom || valid) { Text(tr("Готово", "Done")) }
+            }, enabled = !custom || valid) { Text(stringResource(R.string.servers_done)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.servers_cancel)) } }
     )
 }
 
@@ -146,18 +147,15 @@ fun SendLogsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyph.Upload, contentDescription = null) },
-        title = { Text(tr("Включить отправку логов?", "Enable log sending?")) },
+        title = { Text(stringResource(R.string.servers_send_logs_title)) },
         text = {
             val uri = LocalUriHandler.current
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    tr(
-                        "Включится подробный журнал, и каждые 2 часа работы VPN он будет отправляться на api.rynet.app. В нём адреса сайтов и серверов, к которым шли подключения, модель телефона и версия Android. Ключей и ссылок подписок там нет.",
-                        "The verbose log turns on and is sent to api.rynet.app every 2 hours of VPN use. It holds the addresses of sites and servers that were connected to, the phone model and Android version. No keys or subscription links."
-                    )
+                    stringResource(R.string.servers_send_logs_text)
                 )
                 Text(
-                    tr("Политика конфиденциальности", "Privacy policy"),
+                    stringResource(R.string.servers_privacy_policy),
                     color = MaterialTheme.colorScheme.primary,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
@@ -171,9 +169,9 @@ fun SendLogsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             TextButton(onClick = {
                 onDismiss()
                 onConfirm()
-            }) { Text(tr("Включить", "Turn on")) }
+            }) { Text(stringResource(R.string.servers_turn_on)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.servers_cancel)) } }
     )
 }
 
@@ -188,26 +186,26 @@ fun AddServersDialog(text: String, switches: Boolean, onDismiss: () -> Unit, onC
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyph.Link, contentDescription = null) },
-        title = { Text(if ((list?.size ?: 1) == 1) tr("Добавить сервер?", "Add server?") else tr("Добавить серверы?", "Add servers?")) },
+        title = { Text(if ((list?.size ?: 1) == 1) stringResource(R.string.servers_add_server_q) else stringResource(R.string.servers_add_servers_q)) },
         text = {
             Text(
                 when {
                     list == null -> "…"
 
-                    list.isEmpty() -> tr("Не похоже на ссылку на сервер или конфиг", "Doesn't look like a server link or config")
+                    list.isEmpty() -> stringResource(R.string.servers_not_server_link)
 
                     else -> (
                         list.take(5) +
                             listOfNotNull(
-                                (list.size - 5).takeIf { it > 0 }?.let { tr("и ещё $it", "and $it more") },
-                                tr("VPN переключится на добавленный сервер", "The VPN will switch to the added server").takeIf { switches }
+                                (list.size - 5).takeIf { it > 0 }?.let { stringResource(R.string.servers_and_more, it) },
+                                stringResource(R.string.servers_vpn_will_switch).takeIf { switches }
                             )
                         ).joinToString("\n")
                 }
             )
         },
-        confirmButton = { if (!list.isNullOrEmpty()) TextButton(onClick = onConfirm) { Text(tr("Добавить", "Add")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        confirmButton = { if (!list.isNullOrEmpty()) TextButton(onClick = onConfirm) { Text(stringResource(R.string.servers_add)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.servers_cancel)) } }
     )
 }
 
@@ -217,9 +215,9 @@ fun AddLinkDialog(link: dev.yzewe.rynet.data.DeepLink.Target.Subscription, title
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyph.Link, contentDescription = null) },
-        title = { Text(if (exists) tr("Подписка уже добавлена", "Subscription already added") else tr("Добавить подписку?", "Add subscription?")) },
+        title = { Text(if (exists) stringResource(R.string.servers_sub_already_added) else stringResource(R.string.servers_add_sub_q)) },
         text = { Text(listOfNotNull(title ?: link.name, host).distinct().joinToString(" · ")) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(if (exists) tr("Обновить", "Update") else tr("Добавить", "Add")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        confirmButton = { TextButton(onClick = onConfirm) { Text(if (exists) stringResource(R.string.servers_update) else stringResource(R.string.servers_add)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.servers_cancel)) } }
     )
 }

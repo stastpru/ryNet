@@ -29,7 +29,7 @@ import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
 import dev.yzewe.rynet.data.Settings
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,6 +43,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-land-xhdpi")
 class RemoteTest {
+    private val ctx: android.content.Context get() = androidx.test.core.app.ApplicationProvider.getApplicationContext()
+
     @get:Rule val rule = createComposeRule()
 
     private fun capture(name: String) {
@@ -60,9 +62,9 @@ class RemoteTest {
             RynetTheme(false) { Surface { SettingsScreen("1", onPage = { opened = it }, onDiag = {}, onBack = {}) } }
         }
         rule.mainClock.advanceTimeBy(1600)
-        rule.onNodeWithContentDescription(tr("Назад", "Back")).performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.onNodeWithContentDescription(ctx.getString(R.string.settings_back)).performSemanticsAction(SemanticsActions.RequestFocus)
         rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-        rule.onNodeWithText(SettingsPage.Network.title).assertIsFocused()
+        rule.onNodeWithText(ctx.getString(SettingsPage.Network.title)).assertIsFocused()
         rule.mainClock.advanceTimeBy(500)
         capture("remote_settings_focused")
         rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
@@ -77,9 +79,9 @@ class RemoteTest {
             RynetTheme(false) { Surface { SettingsPageScreen(SettingsPage.Servers, settings, "", { settings = it }, {}, {}) } }
         }
         rule.mainClock.advanceTimeBy(1600)
-        rule.onNodeWithContentDescription(tr("Назад", "Back")).performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.onNodeWithContentDescription(ctx.getString(R.string.settings_back)).performSemanticsAction(SemanticsActions.RequestFocus)
         rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-        rule.onNodeWithContentDescription(tr("Назад", "Back")).assertIsNotFocused()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.settings_back)).assertIsNotFocused()
         rule.mainClock.advanceTimeBy(500)
         capture("remote_choice_focused")
         rule.onRoot().performKeyInput {
@@ -94,11 +96,11 @@ class RemoteTest {
         rule.setContent {
             RynetTheme(false) {
                 Surface {
-                    Choice(ServerView.entries, selected.value, { it.title }, { selected.value = it }, Modifier.testTag("choices"))
+                    Choice(ServerView.entries, selected.value, { ctx.getString(it.title) }, { selected.value = it }, Modifier.testTag("choices"))
                 }
             }
         }
-        rule.onNodeWithText(ServerView.entries[1].title).performTouchInput { click() }
+        rule.onNodeWithText(ctx.getString(ServerView.entries[1].title)).performTouchInput { click() }
         rule.runOnIdle { assertEquals(ServerView.entries[1], selected.value) }
         rule.onNodeWithTag("choices").performTouchInput { swipe(centerRight, centerLeft) }
         rule.runOnIdle { assertEquals(ServerView.entries[0], selected.value) }

@@ -50,18 +50,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.graphics.shapes.RoundedPolygon
 import dev.yzewe.rynet.Lang
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.SpeedResult
 import dev.yzewe.rynet.data.SpeedRun
 import dev.yzewe.rynet.data.SpeedTest
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlin.math.ln
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -86,9 +87,9 @@ fun SpeedScreen(profile: Profile?, onStart: () -> Unit, onCancel: () -> Unit, on
     var confirmClear by remember { mutableStateOf(false) }
     if (confirmClear) {
         DeleteDialog(
-            tr("Очистить историю?", "Clear history?"),
-            if (history.size == 1) tr("Замер будет удалён.", "The test will be deleted.") else plural(history.size, "замер", "замера", "замеров", "test").let { tr("$it будут удалены.", "$it will be deleted.") },
-            tr("Очистить", "Clear"),
+            stringResource(R.string.speed_clear_title),
+            if (history.size == 1) stringResource(R.string.speed_clear_one) else pluralStringResource(R.plurals.speed_clear_tests, history.size, history.size),
+            stringResource(R.string.speed_clear),
             onConfirm = {
                 SpeedTest.clear(ctx)
                 history = emptyList()
@@ -97,13 +98,13 @@ fun SpeedScreen(profile: Profile?, onStart: () -> Unit, onCancel: () -> Unit, on
         )
     }
     PageScaffold(
-        tr("Скорость", "Speed"),
+        stringResource(R.string.speed_title),
         onBack,
         actions = {
             if (history.isNotEmpty() && !run.running) {
                 CircleIconButton(
                     Glyph.Delete,
-                    tr("Очистить историю", "Clear history"),
+                    stringResource(R.string.speed_clear_history),
                     { confirmClear = true },
                     size = 48.dp,
                     raised = true,
@@ -123,16 +124,16 @@ fun SpeedScreen(profile: Profile?, onStart: () -> Unit, onCancel: () -> Unit, on
                     val big = 28.dp
                     val small = 8.dp
                     Tile(
-                        tr("Пинг", "Ping"), Glyph.Pulse, MaterialShapes.Cookie4Sided, run.ping?.let { "${it.toInt()}" }, tr("мс", "ms"),
-                        run.jitter?.let { tr("джиттер ${it.toInt()}", "jitter ${it.toInt()}") }, run.phase == SpeedRun.Phase.Ping,
+                        stringResource(R.string.speed_ping), Glyph.Pulse, MaterialShapes.Cookie4Sided, run.ping?.let { "${it.toInt()}" }, stringResource(R.string.speed_ms),
+                        run.jitter?.let { stringResource(R.string.speed_jitter, it.toInt()) }, run.phase == SpeedRun.Phase.Ping,
                         RoundedCornerShape(topStart = big, bottomStart = big, topEnd = small, bottomEnd = small), Modifier.weight(1f)
                     )
                     Tile(
-                        tr("Загрузка", "Download"), Glyph.Down, MaterialShapes.Cookie9Sided, run.download?.let(::mbps), tr("Мбит/с", "Mbps"), null,
+                        stringResource(R.string.speed_download), Glyph.Down, MaterialShapes.Cookie9Sided, run.download?.let(::mbps), stringResource(R.string.speed_mbps), null,
                         run.phase == SpeedRun.Phase.Download, RoundedCornerShape(small), Modifier.weight(1f)
                     )
                     Tile(
-                        tr("Отдача", "Upload"), Glyph.Up, MaterialShapes.Sunny, run.upload?.let(::mbps), tr("Мбит/с", "Mbps"), null,
+                        stringResource(R.string.speed_upload), Glyph.Up, MaterialShapes.Sunny, run.upload?.let(::mbps), stringResource(R.string.speed_mbps), null,
                         run.phase == SpeedRun.Phase.Upload,
                         RoundedCornerShape(topStart = small, bottomStart = small, topEnd = big, bottomEnd = big), Modifier.weight(1f)
                     )
@@ -142,7 +143,7 @@ fun SpeedScreen(profile: Profile?, onStart: () -> Unit, onCancel: () -> Unit, on
                 }
                 if (history.isNotEmpty()) {
                     Column {
-                        Header(tr("История", "History"))
+                        Header(stringResource(R.string.speed_history))
                         Column(verticalArrangement = Arrangement.spacedBy(Segments.Gap)) {
                             history.forEachIndexed { i, h -> HistoryRow(h, Segments.shape(i, history.size)) }
                         }
@@ -185,9 +186,9 @@ private fun Hero(run: SpeedRun, profile: Profile?, onStart: () -> Unit, onCancel
                         Icon(Glyph.Globe, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(tr("Сервер Ookla", "Ookla server"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.speed_ookla_server), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                target ?: tr("Поиск сервера рядом с выходом VPN…", "Finding a server near the VPN exit…"),
+                                target ?: stringResource(R.string.speed_finding_near),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
@@ -216,7 +217,7 @@ private fun Hero(run: SpeedRun, profile: Profile?, onStart: () -> Unit, onCancel
             AnimatedContent(run.running, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "button") { running ->
                 if (running) {
                     PillButton(
-                        tr("Остановить", "Stop"),
+                        stringResource(R.string.speed_stop),
                         onCancel,
                         Modifier.fillMaxWidth(),
                         accent = false,
@@ -226,7 +227,7 @@ private fun Hero(run: SpeedRun, profile: Profile?, onStart: () -> Unit, onCancel
                 } else {
                     val again = run.phase == SpeedRun.Phase.Done || run.phase == SpeedRun.Phase.Error
                     PillButton(
-                        if (again) tr("Повторить", "Retry") else tr("Начать", "Start"),
+                        if (again) stringResource(R.string.speed_retry) else stringResource(R.string.speed_start),
                         onStart,
                         Modifier.fillMaxWidth(),
                         enabled = profile?.supported == true,
@@ -245,10 +246,10 @@ private fun Center(run: SpeedRun, speed: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             when (run.phase) {
-                SpeedRun.Phase.Servers -> tr("Поиск сервера", "Finding server")
-                SpeedRun.Phase.Ping -> tr("Пинг", "Ping")
-                SpeedRun.Phase.Download, SpeedRun.Phase.Done -> tr("Загрузка", "Download")
-                SpeedRun.Phase.Upload -> tr("Отдача", "Upload")
+                SpeedRun.Phase.Servers -> stringResource(R.string.speed_finding)
+                SpeedRun.Phase.Ping -> stringResource(R.string.speed_ping)
+                SpeedRun.Phase.Download, SpeedRun.Phase.Done -> stringResource(R.string.speed_download)
+                SpeedRun.Phase.Upload -> stringResource(R.string.speed_upload)
                 else -> "Ookla"
             },
             style = MaterialTheme.typography.labelLarge,
@@ -259,10 +260,10 @@ private fun Center(run: SpeedRun, speed: Boolean) {
             return@Column
         }
         val (num, unit) = when {
-            speed -> mbps(shown.toDouble()) to tr("Мбит/с", "Mbps")
-            run.phase == SpeedRun.Phase.Ping -> shown.toInt().toString() to tr("мс", "ms")
-            run.phase == SpeedRun.Phase.Done -> (run.download?.let(::mbps) ?: "—") to tr("Мбит/с", "Mbps")
-            else -> "—" to tr("Мбит/с", "Mbps")
+            speed -> mbps(shown.toDouble()) to stringResource(R.string.speed_mbps)
+            run.phase == SpeedRun.Phase.Ping -> shown.toInt().toString() to stringResource(R.string.speed_ms)
+            run.phase == SpeedRun.Phase.Done -> (run.download?.let(::mbps) ?: "—") to stringResource(R.string.speed_mbps)
+            else -> "—" to stringResource(R.string.speed_mbps)
         }
         Text(
             num,
@@ -331,7 +332,7 @@ private fun HistoryRow(h: SpeedResult, shape: Shape) {
                 Text(h.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     DateUtils.formatDateTime(ctx, h.at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH) +
-                        tr(" · ${h.ping.toInt()} мс", " · ${h.ping.toInt()} ms"),
+                        stringResource(R.string.speed_history_ping, h.ping.toInt()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1

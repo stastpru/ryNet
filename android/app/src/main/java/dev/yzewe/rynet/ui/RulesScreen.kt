@@ -99,12 +99,16 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.ModeEntry
 import dev.yzewe.rynet.data.ModeRules
 import dev.yzewe.rynet.data.Profile
@@ -120,8 +124,6 @@ import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.Subs
 import dev.yzewe.rynet.data.Subscription
 import dev.yzewe.rynet.data.SubscriptionRules
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -182,11 +184,11 @@ fun RulesScreen(
     var smartOpen by remember { mutableStateOf(false) }
     if (smartOpen) {
         val smart = remember { ModeRules.smart() }
-        ModeRulesSheet(tr("Режим Умный", "Smart mode"), smart, null, { smartOpen = false }, privateNets = remember { ModeRules.privateNets() })
+        ModeRulesSheet(stringResource(R.string.rules_smart_mode), smart, null, { smartOpen = false }, privateNets = remember { ModeRules.privateNets() })
     }
     if (subscriptionOpen) {
         (subscription ?: SubscriptionView("", emptyList(), RuleAction.Proxy)).let { v ->
-            ModeRulesSheet(v.name.ifBlank { tr("Правила подписки", "Subscription rules") }, v.entries, v.rest, { subscriptionOpen = false })
+            ModeRulesSheet(v.name.ifBlank { stringResource(R.string.rules_subscription_rules) }, v.entries, v.rest, { subscriptionOpen = false })
         }
     }
     var editing by remember { mutableStateOf<Pair<Int, Rule?>?>(null) }
@@ -217,7 +219,7 @@ fun RulesScreen(
         view.haptic(if (t.enabled) Haptic.ToggleOff else Haptic.ToggleOn)
         change(current.copy(sets = current.sets.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }))
     }
-    PageScaffold(tr("Правила", "Rules"), onBack = onBack, list = list, floatingActionButton = {
+    PageScaffold(stringResource(R.string.rules_title), onBack = onBack, list = list, floatingActionButton = {
         AddMenu(
             menu,
             { menu = it },
@@ -231,11 +233,11 @@ fun RulesScreen(
         val bySub = if (settings.routing == RoutingMode.Subscription) subscription ?: SubscriptionView("", emptyList(), RuleAction.Proxy) else null
         if (smart || bySub != null) {
             item(key = "modes") {
-                Header(tr("Закреплённые", "Pinned"))
+                Header(stringResource(R.string.rules_pinned))
                 if (smart) {
                     ModeSetRow(
-                        tr("Режим Умный", "Smart mode"),
-                        tr("Российские сайты и локальная сеть — напрямую", "Russian sites and local network go direct"),
+                        stringResource(R.string.rules_smart_mode),
+                        stringResource(R.string.rules_smart_summary),
                         0,
                         1,
                         true
@@ -246,7 +248,7 @@ fun RulesScreen(
                 }
             }
         }
-        if (settings.sets.isNotEmpty()) item(key = "sets") { Header(tr("Наборы", "Sets")) }
+        if (settings.sets.isNotEmpty()) item(key = "sets") { Header(stringResource(R.string.rules_sets)) }
         itemsIndexed(settings.sets, key = { _, set -> "set:${set.id}" }) { i, set ->
             Box(Modifier.animateItem()) {
                 var at by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
@@ -282,7 +284,7 @@ fun RulesScreen(
                 }
             }
         }
-        if (settings.rules.isNotEmpty()) item(key = "rules") { Header(tr("Отдельные правила", "Single rules")) }
+        if (settings.rules.isNotEmpty()) item(key = "rules") { Header(stringResource(R.string.rules_single)) }
         itemsIndexed(settings.rules, key = { i, r -> "$i:${r.kind.key}:${r.value}" }) { i, rule ->
             RuleRow(rule, labels[rule.value], i, settings.rules.size, Modifier.animateItem()) { editing = i to rule }
         }
@@ -293,10 +295,10 @@ fun RulesScreen(
                     settings.sets.any { it.enabled && it.apps.isNotEmpty() && it.action != RuleAction.Direct }
                 Group(
                     items = listOfNotNull(
-                        Item(Glyph.Apps, MaterialShapes.Clover4Leaf, tr("Остальные приложения мимо VPN", "Other apps bypass VPN"), tr("Через VPN идут только приложения из правил", "Only apps from the rules go through the VPN"), settings.vpnAppsOnly) {
+                        Item(Glyph.Apps, MaterialShapes.Clover4Leaf, stringResource(R.string.rules_vpn_apps_only), stringResource(R.string.rules_vpn_apps_only_summary), settings.vpnAppsOnly) {
                             onChange(settings.copy(vpnAppsOnly = !settings.vpnAppsOnly))
                         }.takeIf { appRules || settings.vpnAppsOnly },
-                        Item(Glyph.Edit, MaterialShapes.Pill, tr("Свои правила (mihomo)", "Custom rules (mihomo)"), if (extra > 0) plural(extra, "строка", "строки", "строк", "line") else tr("Текстовый редактор правил", "Text rules editor"), onClick = onRaw)
+                        Item(Glyph.Edit, MaterialShapes.Pill, stringResource(R.string.rules_custom_mihomo), if (extra > 0) pluralStringResource(R.plurals.rules_lines, extra, extra) else stringResource(R.string.rules_text_editor), onClick = onRaw)
                     )
                 )
             }
@@ -305,9 +307,9 @@ fun RulesScreen(
     sharing?.let { ShareSetSheet(it) { sharing = null } }
     deleting?.let { set ->
         DeleteDialog(
-            tr("Удалить набор?", "Delete the set?"),
+            stringResource(R.string.rules_delete_set),
             setName(set),
-            tr("Удалить", "Delete"),
+            stringResource(R.string.rules_delete),
             onConfirm = { change(current.copy(sets = current.sets.filter { it.id != set.id })) },
             onDismiss = { deleting = null }
         )
@@ -397,14 +399,14 @@ private fun AddMenu(open: Boolean, onOpen: (Boolean) -> Unit, onRule: () -> Unit
                     }
             ) {
                 val icon by remember { derivedStateOf { if (checkedProgress > 0.5f) Glyph.Close else Glyph.Add } }
-                Icon(rememberVectorPainter(icon), contentDescription = tr("Добавить", "Add"), modifier = Modifier.animateIcon({ checkedProgress }))
+                Icon(rememberVectorPainter(icon), contentDescription = stringResource(R.string.rules_add), modifier = Modifier.animateIcon({ checkedProgress }))
             }
         }
     ) {
         val items = listOf(
-            Glyph.Link to tr("Набор по ссылке", "Set from a link"),
-            Glyph.Grid to tr("Набор", "Set"),
-            Glyph.Route to tr("Правило", "Rule"),
+            Glyph.Link to stringResource(R.string.rules_set_from_link),
+            Glyph.Grid to stringResource(R.string.rules_set),
+            Glyph.Route to stringResource(R.string.rules_rule),
             Glyph.Lan to "Tailscale"
         )
         items.forEachIndexed { i, (glyph, label) ->
@@ -448,7 +450,7 @@ private fun RuleRow(rule: Rule, label: String?, index: Int, count: Int, modifier
         },
         interactionSource = src,
         title = if (rule.kind == RuleKind.App) label ?: rule.value else rule.value,
-        summary = if (rule.kind == RuleKind.App && label != null) rule.value else rule.kind.title,
+        summary = if (rule.kind == RuleKind.App && label != null) rule.value else stringResource(rule.kind.title),
         modifier = modifier.padding(bottom = Segments.Gap),
         oneLine = true,
         stackedTrailing = true,
@@ -471,7 +473,7 @@ internal fun ActionTag(a: RuleAction, server: String? = null, modifier: Modifier
         RuleAction.Block -> c.errorContainer to c.onErrorContainer
         RuleAction.Server -> c.tertiaryContainer to c.onTertiaryContainer
     }
-    val (flag, name) = server?.let { Subscription.splitName(it) } ?: ("" to a.title)
+    val (flag, name) = server?.let { Subscription.splitName(it) } ?: ("" to stringResource(a.title))
     Row(
         modifier.clip(MaterialTheme.shapes.small).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -493,6 +495,7 @@ private fun RuleEditor(
     onDelete: (() -> Unit)?,
     onSave: (List<Rule>) -> Unit
 ) {
+    val res = LocalResources.current
     var kind by rememberSaveable { mutableStateOf(initial?.kind ?: RuleKind.Domain) }
     var action by rememberSaveable { mutableStateOf(initial?.action ?: RuleAction.Proxy) }
     var serverSub by rememberSaveable { mutableStateOf(initial?.server?.sub.orEmpty()) }
@@ -517,9 +520,9 @@ private fun RuleEditor(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(bottom = 24.dp).imePadding()) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                Text(if (initial == null) tr("Новое правило", "New rule") else tr("Правило", "Rule"), style = MaterialTheme.typography.headlineSmallEmphasized)
+                Text(if (initial == null) stringResource(R.string.rules_new_rule) else stringResource(R.string.rules_rule), style = MaterialTheme.typography.headlineSmallEmphasized)
                 Spacer(Modifier.height(16.dp))
-                Choice(RuleKind.entries, kind, { it.title }, {
+                Choice(RuleKind.entries, kind, { res.getString(it.title) }, {
                     if (it != kind) {
                         kind = it
                         text = ""
@@ -538,7 +541,7 @@ private fun RuleEditor(
                             when (kind) {
                                 RuleKind.Domain -> "youtube.com"
                                 RuleKind.Ip -> "10.0.0.0/8"
-                                RuleKind.App -> tr("Поиск или пакет", "Search or package name")
+                                RuleKind.App -> stringResource(R.string.rules_app_search)
                             }
                         )
                     },
@@ -554,7 +557,7 @@ private fun RuleEditor(
                     val q = text.trim()
                     val found = remember(q, apps, system, picked) { apps.filter { (system || !it.system || it.pkg in picked) && (q.isEmpty() || it.label.contains(q, true) || it.pkg.contains(q, true)) } }
                     Column {
-                        Row(Modifier.padding(top = 8.dp)) { ToggleChip(tr("Системные", "System"), system) { system = !system } }
+                        Row(Modifier.padding(top = 8.dp)) { ToggleChip(stringResource(R.string.rules_system), system) { system = !system } }
                         LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 260.dp)) {
                             itemsIndexed(found, key = { _, a -> a.pkg }) { i, app ->
                                 val prev = found.getOrNull(i - 1)?.pkg in picked
@@ -572,7 +575,7 @@ private fun RuleEditor(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Choice(RuleAction.entries, action, { it.title }, { action = it })
+                Choice(RuleAction.entries, action, { res.getString(it.title) }, { action = it })
                 AnimatedVisibility(action == RuleAction.Server, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     ServerPicker(server) {
                         serverSub = it.sub
@@ -582,7 +585,7 @@ private fun RuleEditor(
                 CoverNote(warnings)
                 AnimatedVisibility(kind == RuleKind.App && action != RuleAction.Direct && Build.VERSION.SDK_INT < 29) {
                     Text(
-                        tr("На этой версии Android для приложений работает только «Напрямую»", "On this Android version, apps can only go \"Direct\""),
+                        stringResource(R.string.rules_apps_direct_only),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.error,
                         modifier = Modifier.padding(top = 8.dp, start = 4.dp)
@@ -597,7 +600,7 @@ private fun RuleEditor(
                         shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.filledTonalButtonColors(containerColor = c.errorContainer, contentColor = c.onErrorContainer),
                         modifier = Modifier.weight(1f).height(52.dp)
-                    ) { Text(tr("Удалить", "Delete")) }
+                    ) { Text(stringResource(R.string.rules_delete)) }
                 }
                 Button(
                     onClick = {
@@ -614,7 +617,7 @@ private fun RuleEditor(
                     modifier = Modifier.weight(1f).height(52.dp)
                 ) {
                     val n = if (kind == RuleKind.App && picked.size > 1) " · ${picked.size}" else ""
-                    Text(if (warnings.isNotEmpty()) tr("Всё равно сохранить$n", "Save anyway$n") else tr("Сохранить$n", "Save$n"))
+                    Text(if (warnings.isNotEmpty()) stringResource(R.string.rules_save_anyway, n) else stringResource(R.string.rules_save_n, n))
                 }
             }
         }
@@ -718,12 +721,12 @@ private fun SetMenu(pick: HoldPick, open: Boolean, shareable: Boolean, onDismiss
     androidx.compose.material3.DropdownMenuPopup(expanded = open, onDismissRequest = onDismiss) {
         val n = if (shareable) 2 else 1
         androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(0, 2), containerColor = MaterialTheme.colorScheme.card) {
-            HoldItem(pick, 0, tr("Изменить", "Edit"), { HoldIcon(Glyph.Edit) }, androidx.compose.material3.MenuDefaults.itemShape(0, n).shape, onClick = onEdit)
-            if (shareable) HoldItem(pick, 1, tr("Поделиться", "Share"), { HoldIcon(Glyph.Upload) }, androidx.compose.material3.MenuDefaults.itemShape(1, n).shape, onClick = onShare)
+            HoldItem(pick, 0, stringResource(R.string.rules_edit), { HoldIcon(Glyph.Edit) }, androidx.compose.material3.MenuDefaults.itemShape(0, n).shape, onClick = onEdit)
+            if (shareable) HoldItem(pick, 1, stringResource(R.string.rules_share), { HoldIcon(Glyph.Upload) }, androidx.compose.material3.MenuDefaults.itemShape(1, n).shape, onClick = onShare)
         }
         Spacer(Modifier.height(androidx.compose.material3.MenuDefaults.GroupSpacing))
         androidx.compose.material3.DropdownMenuGroup(shapes = androidx.compose.material3.MenuDefaults.groupShape(1, 2), containerColor = MaterialTheme.colorScheme.card) {
-            HoldItem(pick, 2, tr("Удалить", "Delete"), { HoldIcon(Glyph.Delete, danger = true) }, androidx.compose.material3.MenuDefaults.itemShape(0, 1).shape, danger = true, onClick = onDelete)
+            HoldItem(pick, 2, stringResource(R.string.rules_delete), { HoldIcon(Glyph.Delete, danger = true) }, androidx.compose.material3.MenuDefaults.itemShape(0, 1).shape, danger = true, onClick = onDelete)
         }
     }
 }

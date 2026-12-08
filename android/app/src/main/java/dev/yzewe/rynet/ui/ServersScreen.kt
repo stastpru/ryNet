@@ -65,15 +65,17 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Sub
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.launch
 
 class SubActions(
@@ -92,7 +94,8 @@ fun ServersScreen(
     servers: Map<String, Int>,
     refreshing: Set<String>,
     auto: Boolean,
-    onShow: (String) -> Unit,
+    autoActive: Boolean = auto,
+    onShow: (String?) -> Unit,
     onAuto: () -> Unit,
     onAdd: () -> Unit,
     onRefreshAll: () -> Unit,
@@ -120,7 +123,7 @@ fun ServersScreen(
     }
     val remote = subs.count { !Local.isLocal(it) }
     val first = if (all) 1 else 0
-    val start = if (all) 0 else subs.indexOfFirst { it.id == shown }.coerceAtLeast(0)
+    val start = subs.indexOfFirst { it.id == shown }.let { if (it >= 0) it + first else 0 }
     val pager = androidx.compose.foundation.pager.rememberPagerState(start) { subs.size + first }
     val chips = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -132,7 +135,7 @@ fun ServersScreen(
         if (i >= 0 && i + first != pager.currentPage && !(all && pager.currentPage == 0)) pager.scrollToPage(i + first)
     }
     LaunchedEffect(pager.currentPage) {
-        subs.getOrNull(pager.currentPage - first)?.let { onShow(it.id) }
+        onShow(subs.getOrNull(pager.currentPage - first)?.id)
         runCatching { chips.animateScrollToItem((pager.currentPage + lead - 1).coerceAtLeast(0)) }
     }
     val nav = if (pane) Modifier else Modifier.navigationBarsPadding()
@@ -153,7 +156,7 @@ fun ServersScreen(
                 exit = androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
             ) {
                 Text(
-                    tr("Серверы", "Servers"),
+                    stringResource(R.string.servers_title),
                     style = PageType.title,
                     color = c.onSurface,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 12.dp)
@@ -166,9 +169,9 @@ fun ServersScreen(
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
             ) {
                 if (all) {
-                    item(key = "all") { SubChip(tr("Все серверы", "All servers"), pager.currentPage == 0) { scope.launch { pager.animateScrollToPage(0) } } }
+                    item(key = "all") { SubChip(stringResource(R.string.servers_all_servers), pager.currentPage == 0) { scope.launch { pager.animateScrollToPage(0) } } }
                 } else if (auto) {
-                    item(key = "auto") { SubChip(tr("Автовыбор", "Auto select"), true, icon = Glyph.Auto, onClick = onAuto) }
+                    item(key = "auto") { SubChip(stringResource(R.string.servers_auto_select), autoActive, icon = Glyph.Auto, onClick = onAuto) }
                 }
                 itemsIndexed(subs, key = { _, it -> it.id }) { j, x ->
                     val i = j + first
@@ -183,7 +186,7 @@ fun ServersScreen(
                         SubMenu(pick, x, menu == x.id, servers[x.id], x.id in refreshing, actions) { menu = null }
                     }
                 }
-                item(key = "add") { SubChip(tr("Добавить", "Add"), false, icon = Glyph.Add, onClick = onAdd) }
+                item(key = "add") { SubChip(stringResource(R.string.servers_add), false, icon = Glyph.Add, onClick = onAdd) }
             }
             androidx.compose.foundation.pager.HorizontalPager(
                 pager,
@@ -216,7 +219,8 @@ fun ServersScreen(
     }
 }
 
-internal fun subTitle(x: Sub): String = if (Local.isLocal(x)) tr("Свои серверы", "My servers") else x.title
+@Composable
+internal fun subTitle(x: Sub): String = if (Local.isLocal(x)) stringResource(R.string.servers_my_servers) else x.title
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -269,6 +273,7 @@ private fun SubChip(
 private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, loading: Boolean, actions: SubActions, close: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val ctx = LocalContext.current
+    val res = LocalResources.current
     val info = sub.info
     val local = Local.isLocal(sub)
     val now = System.currentTimeMillis()
@@ -279,9 +284,9 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
     if (qr) QrSheet(subTitle(sub), info.url) { qr = false }
     if (removing) {
         DeleteDialog(
-            if (local) tr("Удалить свои серверы?", "Delete your servers?") else tr("Удалить подписку?", "Delete subscription?"),
-            if (local) tr("Все добавленные вручную серверы будут удалены.", "All manually added servers will be deleted.") else tr("«${subTitle(sub)}» и её серверы будут удалены.", "\"${subTitle(sub)}\" and its servers will be deleted."),
-            tr("Удалить", "Delete"),
+            if (local) stringResource(R.string.servers_delete_local_title) else stringResource(R.string.servers_delete_sub_title),
+            if (local) stringResource(R.string.servers_delete_local_text) else stringResource(R.string.servers_delete_sub_text, subTitle(sub)),
+            stringResource(R.string.servers_delete),
             onConfirm = { actions.onDelete(sub) },
             onDismiss = { removing = false }
         )
@@ -290,35 +295,35 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
     val main = buildList {
         if (local) {
             add(
-                Act(Glyph.Add, tr("Добавить сервер", "Add server")) {
+                Act(Glyph.Add, stringResource(R.string.servers_add_server)) {
                     close()
                     actions.onAddServer()
                 }
             )
             add(
-                Act(Glyph.Bolt, tr("Удалить нерабочие", "Remove unreachable")) {
+                Act(Glyph.Bolt, stringResource(R.string.servers_remove_dead)) {
                     close()
                     actions.onRemoveDead(sub)
                 }
             )
         } else {
-            add(Act(Glyph.Refresh, if (loading) tr("Обновляю…", "Updating…") else tr("Обновить", "Update")) { if (!loading) actions.onRefresh(sub) })
+            add(Act(Glyph.Refresh, if (loading) stringResource(R.string.servers_updating_dots) else stringResource(R.string.servers_update)) { if (!loading) actions.onRefresh(sub) })
             add(
-                Act(Glyph.Edit, tr("Изменить", "Edit")) {
+                Act(Glyph.Edit, stringResource(R.string.servers_edit)) {
                     close()
                     actions.onEdit(sub)
                 }
             )
         }
         add(
-            Act(Glyph.Copy, tr("Скопировать конфиги", "Copy configs")) {
+            Act(Glyph.Copy, stringResource(R.string.servers_copy_configs)) {
                 close()
                 actions.onCopyAll(sub)
             }
         )
         if (!local) {
             add(
-                Act(Glyph.Qr, tr("QR-код", "QR code")) {
+                Act(Glyph.Qr, stringResource(R.string.servers_qr_code)) {
                     close()
                     qr = true
                 }
@@ -326,7 +331,7 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
         }
         info.supportUrl?.takeIf { !local }?.let { url ->
             add(
-                Act(Glyph.Support, tr("Поддержка", "Support")) {
+                Act(Glyph.Support, stringResource(R.string.servers_support)) {
                     close()
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
                 }
@@ -340,8 +345,8 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
                 Text(subTitle(sub), style = MaterialTheme.typography.titleMedium, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(
-                        servers?.let { plural(it, "сервер", "сервера", "серверов", "server") },
-                        (tr("обновлена ", "updated ") + ago(info.updatedAt, now)).takeIf { !local }
+                        servers?.let { pluralStringResource(R.plurals.servers_count, it, it) },
+                        stringResource(R.string.servers_updated_ago, ago(res, info.updatedAt, now)).takeIf { !local }
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.onSurfaceVariant,
@@ -356,9 +361,9 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 when {
-                                    info.total > 0 -> tr("${bytes(used)} из ${bytes(info.total)}", "${bytes(used)} of ${bytes(info.total)}")
-                                    used > 0 -> bytes(used)
-                                    else -> tr("без лимита", "unlimited")
+                                    info.total > 0 -> stringResource(R.string.servers_used_of, bytes(res, used), bytes(res, info.total))
+                                    used > 0 -> bytes(res, used)
+                                    else -> stringResource(R.string.servers_unlimited)
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 color = c.onSurface,
@@ -372,9 +377,9 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
                                 val days = left / DateUtils.DAY_IN_MILLIS
                                 Text(
                                     when {
-                                        left <= 0 -> tr("истекла", "expired")
-                                        days == 0L -> tr("последний день", "last day")
-                                        else -> tr("осталось $days дн.", "$days d left")
+                                        left <= 0 -> stringResource(R.string.servers_expired)
+                                        days == 0L -> stringResource(R.string.servers_last_day)
+                                        else -> stringResource(R.string.servers_days_left, days)
                                     },
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (soon) c.error else c.onSurface,
@@ -429,7 +434,7 @@ private fun SubMenu(pick: HoldPick, sub: Sub, open: Boolean, servers: Int?, load
             HoldItem(
                 pick,
                 99,
-                tr("Удалить", "Delete"),
+                stringResource(R.string.servers_delete),
                 { HoldIcon(Glyph.Delete, danger = true) },
                 androidx.compose.material3.MenuDefaults.itemShape(0, 1).shape,
                 danger = true
@@ -474,7 +479,7 @@ private fun SearchBar(
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             val full = maxWidth
             val side = 48.dp
-            val width = (48.dp + (full - 48.dp) * k).coerceIn(48.dp, full)
+            val width = (48.dp + (full - 48.dp) * k).coerceIn(minOf(48.dp, full), full.coerceAtLeast(0.dp))
             val bg = androidx.compose.ui.graphics.lerp(c.card, c.inner, fx)
             Row(
                 Modifier
@@ -487,11 +492,11 @@ private fun SearchBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-                    Icon(Glyph.Search, tr("Поиск", "Search"), tint = c.onSurface, modifier = Modifier.size(24.dp))
+                    Icon(Glyph.Search, stringResource(R.string.servers_search), tint = c.onSurface, modifier = Modifier.size(24.dp))
                 }
                 if (open || k > 0.02f) {
                     Box(Modifier.weight(1f).graphicsLayer { alpha = fx }, contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) Text(tr("Страна, город или протокол", "Country, city or protocol"), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1)
+                        if (query.isEmpty()) Text(stringResource(R.string.servers_search_hint), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1)
                         androidx.compose.foundation.text.BasicTextField(
                             query,
                             onQuery,
@@ -504,7 +509,7 @@ private fun SearchBar(
                 }
                 if (open || k > 0.02f) {
                     androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.graphicsLayer { alpha = fx }) {
-                        Icon(Glyph.Close, tr("Закрыть поиск", "Close search"), tint = c.onSurfaceVariant)
+                        Icon(Glyph.Close, stringResource(R.string.servers_close_search), tint = c.onSurfaceVariant)
                     }
                 }
             }
@@ -515,7 +520,7 @@ private fun SearchBar(
                 if (busy) {
                     LoadingIndicator(Modifier.size(40.dp), color = c.primary)
                 } else {
-                    CircleIconButton(Glyph.Refresh, tr("Обновить все", "Update all"), onRefreshAll, size = 48.dp, raised = true)
+                    CircleIconButton(Glyph.Refresh, stringResource(R.string.servers_update_all), onRefreshAll, size = 48.dp, raised = true)
                 }
             }
         }

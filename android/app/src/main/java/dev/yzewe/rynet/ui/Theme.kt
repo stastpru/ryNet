@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -48,7 +49,7 @@ val ColorScheme.onWarningContainer: Color
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun RynetTheme(dynamic: Boolean = true, dark: Boolean = isSystemInDarkTheme(), amoled: Boolean = false, seed: Int = 0, content: @Composable () -> Unit) {
+fun RynetTheme(dynamic: Boolean = true, dark: Boolean = isSystemInDarkTheme(), amoled: Boolean = false, seed: Int = 0, animate: Boolean = true, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val target = remember(dynamic, seed, dark, amoled) {
         val base = when {
@@ -58,12 +59,14 @@ fun RynetTheme(dynamic: Boolean = true, dark: Boolean = isSystemInDarkTheme(), a
         }
         if (amoled && dark) amoled(base) else base
     }
-    val scheme = target.crossfaded()
+    val scheme = target.crossfaded(animate)
     val status = remember(target, dark) { (if (dark) DarkStatus else LightStatus).harmonizedTo(target.primary) }
-    CompositionLocalProvider(LocalStatusColors provides status) {
+    CompositionLocalProvider(LocalStatusColors provides status, LocalSchemeTarget provides target) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
     }
 }
+
+internal val LocalSchemeTarget = staticCompositionLocalOf<ColorScheme?> { null }
 
 private fun contrastLevel(contrast: Float): Int = when {
     contrast >= 0.75f -> 2
@@ -72,8 +75,10 @@ private fun contrastLevel(contrast: Float): Int = when {
 }
 
 @Composable
-private fun ColorScheme.crossfaded(): ColorScheme {
-    val spec = remember { tween<Color>(DURATION_COLORS, easing = FastOutSlowInEasing) }
+private fun ColorScheme.crossfaded(animate: Boolean): ColorScheme {
+    val smooth = remember { tween<Color>(DURATION_COLORS, easing = FastOutSlowInEasing) }
+    val instant = remember { snap<Color>() }
+    val spec = if (animate) smooth else instant
 
     @Composable
     fun a(c: Color): Color = animateColorAsState(c, spec, label = "scheme").value
@@ -183,7 +188,7 @@ private val ColorScheme.light: Boolean get() = surface.luminance() > 0.5f
 
 val ColorScheme.page: Color get() = if (light) surfaceContainer else surface
 
-val ColorScheme.card: Color get() = if (light) surfaceContainerLowest else surfaceContainerHigh
+val ColorScheme.card: Color get() = if (light) surfaceBright else surfaceContainerHigh
 
 val ColorScheme.inner: Color get() = if (light) surfaceContainerHigh else surfaceContainerHighest
 

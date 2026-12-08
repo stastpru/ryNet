@@ -79,8 +79,6 @@ import dev.yzewe.rynet.data.TvLink
 import dev.yzewe.rynet.data.Usage
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.vpn.RynetService
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -126,7 +124,7 @@ open class HomeActivity : ComponentActivity() {
         state = UiState(this)
         if (only == Screen.Servers) {
             state.screen = Screen.Servers
-            state.shown = intent.getStringExtra(ServersActivity.EXTRA_SUB) ?: state.selection?.sub
+            state.shown = state.shown ?: Usage.ALL_TAB
         } else if (only == Screen.Speed) {
             state.screen = Screen.Speed
             state.speedTarget = SpeedActivity.target(intent) ?: state.selection

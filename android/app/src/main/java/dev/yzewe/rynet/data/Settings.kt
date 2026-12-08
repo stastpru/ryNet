@@ -1,26 +1,24 @@
 package dev.yzewe.rynet.data
 
 import android.content.Context
-import dev.yzewe.rynet.tr
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import dev.yzewe.rynet.R
 import org.json.JSONArray
 import org.json.JSONObject
 
 enum class RoutingMode(
     val key: String,
-    private val ruTitle: String,
-    private val enTitle: String,
-    private val ruSummary: String,
-    private val enSummary: String
+    @StringRes val title: Int,
+    @StringRes val summary: Int
 ) {
-    Smart("smart", "Умный", "Smart", "Российские сайты и локальная сеть — напрямую", "Russian sites and local network go direct"),
-    Subscription("subscription", "Из подписки", "From subscription", "Правила из подписки", "Rules from the subscription"),
-    Global("global", "Весь трафик", "All traffic", "Весь трафик через VPN", "All traffic through VPN"),
-    Custom("custom", "Своё", "Custom", "Только свои правила", "Only your own rules"),
-    Direct("direct", "По правилам", "Rules only", "Всё напрямую, через VPN только по правилам", "All direct, only rules use the VPN")
+    Smart("smart", R.string.settings_routing_smart, R.string.settings_routing_smart_summary),
+    Subscription("subscription", R.string.settings_routing_subscription, R.string.settings_routing_subscription_summary),
+    Global("global", R.string.settings_routing_global, R.string.settings_routing_global_summary),
+    Custom("custom", R.string.settings_routing_custom, R.string.settings_routing_custom_summary),
+    Direct("direct", R.string.settings_routing_direct, R.string.settings_routing_direct_summary)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
-    val summary: String get() = tr(ruSummary, enSummary)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
 
@@ -31,91 +29,80 @@ enum class RoutingMode(
 enum class PingMode(
     val code: Int,
     val key: String,
-    private val ruTitle: String,
-    private val enTitle: String,
-    private val ruSummary: String,
-    private val enSummary: String
+    @StringRes val title: Int,
+    @StringRes val summary: Int
 ) {
-    Tcp(0, "tcp", "TCP", "TCP", "Соединение с сервером", "Connection to the server"),
-    Icmp(2, "icmp", "ICMP", "ICMP", "Эхо-запрос к серверу", "Echo request to the server"),
-    Proxy(1, "proxy", "Через сервер", "Via server", "HTTP-запрос через сервер", "HTTP request through the server"),
-    ProxyWarm(3, "proxy2", "Через сервер ×2", "Via server ×2", "Повторный запрос без учёта рукопожатия", "Repeat request without handshake")
+    Tcp(0, "tcp", R.string.settings_ping_mode_tcp, R.string.settings_ping_mode_tcp_summary),
+    Icmp(2, "icmp", R.string.settings_ping_mode_icmp, R.string.settings_ping_mode_icmp_summary),
+    Proxy(1, "proxy", R.string.settings_ping_mode_proxy, R.string.settings_ping_mode_proxy_summary),
+    ProxyWarm(3, "proxy2", R.string.settings_ping_mode_proxy_warm, R.string.settings_ping_mode_proxy_warm_summary)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
-    val summary: String get() = tr(ruSummary, enSummary)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class ThemeMode(val key: String, private val ruTitle: String, private val enTitle: String, val summary: String) {
-    System("system", "Авто", "Auto", ""),
-    Light("light", "Светлая", "Light", ""),
-    Dark("dark", "Тёмная", "Dark", ""),
-    Amoled("amoled", "AMOLED", "AMOLED", "")
+enum class ThemeMode(val key: String, @StringRes val title: Int, val summary: String) {
+    System("system", R.string.settings_theme_auto, ""),
+    Light("light", R.string.settings_theme_light, ""),
+    Dark("dark", R.string.settings_theme_dark, ""),
+    Amoled("amoled", R.string.settings_theme_amoled, "")
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class ServerSort(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Default("default", "По умолчанию", "Default"),
-    Ping("ping", "По пингу", "By ping"),
-    Name("name", "А–Я", "A–Z")
+enum class ServerSort(val key: String, @StringRes val title: Int) {
+    Default("default", R.string.settings_sort_default),
+    Ping("ping", R.string.settings_sort_ping),
+    Name("name", R.string.settings_sort_name)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class SubClient(val key: String, private val ruTitle: String, private val enTitle: String) {
-    RyNet("rynet", "ryNet", "ryNet"),
-    Happ("happ", "Happ", "Happ"),
-    Custom("custom", "Свои заголовки", "Custom headers")
+enum class SubClient(val key: String, @StringRes val title: Int) {
+    RyNet("rynet", R.string.settings_sub_client_rynet),
+    Happ("happ", R.string.settings_sub_client_happ),
+    Custom("custom", R.string.settings_sub_client_custom)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class ServerView(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Groups("groups", "По группам", "By groups"),
-    Single("single", "Единый список", "Single list")
+enum class ServerView(val key: String, @StringRes val title: Int) {
+    Groups("groups", R.string.settings_view_groups),
+    Single("single", R.string.settings_view_single)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class ServerInfo(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Description("description", "Описание", "Description"),
-    Protocol("protocol", "Протокол", "Protocol")
+enum class ServerInfo(val key: String, @StringRes val title: Int) {
+    Description("description", R.string.settings_server_info_description),
+    Protocol("protocol", R.string.settings_server_info_protocol)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class ServerGrid(val key: String, private val ruTitle: String, private val enTitle: String, val columns: Int?) {
-    Auto("auto", "Авто", "Auto", null),
-    One("1x1", "Один", "One", 1),
-    Two("2x1", "Два", "Two", 2),
-    Three("3x1", "Три", "Three", 3)
+enum class ServerGrid(val key: String, @StringRes val title: Int, val columns: Int?) {
+    Auto("auto", R.string.settings_grid_auto, null),
+    One("1x1", R.string.settings_grid_one, 1),
+    Two("2x1", R.string.settings_grid_two, 2),
+    Three("3x1", R.string.settings_grid_three, 3)
     ;
-
-    val title: String get() = tr(ruTitle, enTitle)
 
     fun fixed(widthDp: Int): Int? = columns?.takeIf { it < 3 || widthDp >= 560 }
     companion object {
@@ -123,30 +110,28 @@ enum class ServerGrid(val key: String, private val ruTitle: String, private val 
     }
 }
 
-enum class HomeBg(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Grain("grain", "Зерно", "Grain"),
-    Smooth("smooth", "Гладкий", "Smooth"),
-    Plain("plain", "Без фона", "Plain")
+enum class HomeBg(val key: String, @StringRes val title: Int) {
+    Dots("dots", R.string.settings_home_bg_dots),
+    Smooth("smooth", R.string.settings_home_bg_smooth),
+    Plain("plain", R.string.settings_home_bg_plain)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class LiveChip(val key: String, private val ruTitle: String, private val enTitle: String, val sample: String) {
-    Timer("timer", "Время подключения", "Connection time", "1:23:45"),
-    Flag("flag", "Флаг страны", "Country flag", "\uD83C\uDDEB\uD83C\uDDEE"),
-    Ping("ping", "Пинг", "Ping", "48"),
-    Traffic("traffic", "Трафик за сеанс", "Session traffic", "1,2"),
-    Connections("conns", "Активные соединения", "Active connections", "12")
+enum class LiveChip(val key: String, @StringRes val title: Int, val sample: String) {
+    Timer("timer", R.string.settings_live_chip_timer, "1:23:45"),
+    Flag("flag", R.string.settings_live_chip_flag, "\uD83C\uDDEB\uD83C\uDDEE"),
+    Ping("ping", R.string.settings_live_chip_ping, "48"),
+    Traffic("traffic", R.string.settings_live_chip_traffic, "1,2"),
+    Connections("conns", R.string.settings_live_chip_connections, "12")
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
-    val example: String get() = when (this) {
-        Ping -> tr("$sample мс", "$sample ms")
-        Traffic -> tr("$sample ГБ", "$sample GB")
+    fun example(res: Resources): String = when (this) {
+        Ping -> res.getString(R.string.settings_live_chip_ms, sample)
+        Traffic -> res.getString(R.string.settings_live_chip_gb, sample)
         else -> sample
     }
 
@@ -155,32 +140,27 @@ enum class LiveChip(val key: String, private val ruTitle: String, private val en
     }
 }
 
-enum class SectionDivider(val key: String, private val ruTitle: String, private val enTitle: String) {
-    None("none", "Сплошные", "Solid"),
-    Gap("gap", "С зазором", "With gap")
+enum class SectionDivider(val key: String, @StringRes val title: Int) {
+    None("none", R.string.settings_divider_none),
+    Gap("gap", R.string.settings_divider_gap)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
 enum class Fragment(
-    private val ruTitle: String,
-    private val enTitle: String,
+    @StringRes val title: Int,
     val length: String,
     val interval: String,
-    private val ruSummary: String,
-    private val enSummary: String
+    @StringRes val summary: Int
 ) {
-    Light("Лёгкая", "Light", "100-200", "10-20", "Крупные фрагменты — почти без задержки", "Large fragments — almost no delay"),
-    Medium("Средняя", "Medium", "30-60", "10-30", "Если с лёгкой всё ещё блокирует", "If light still gets blocked"),
-    Strong("Сильная", "Strong", "5-20", "20-50", "Мелкие фрагменты — дольше соединение", "Small fragments — slower to connect")
+    Light(R.string.settings_fragment_light, "100-200", "10-20", R.string.settings_fragment_light_summary),
+    Medium(R.string.settings_fragment_medium, "30-60", "10-30", R.string.settings_fragment_medium_summary),
+    Strong(R.string.settings_fragment_strong, "5-20", "20-50", R.string.settings_fragment_strong_summary)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
-    val summary: String get() = tr(ruSummary, enSummary)
     companion object {
         fun of(length: String, interval: String) = entries.firstOrNull { it.length == length && it.interval == interval }
 
@@ -204,7 +184,7 @@ data class Settings(
     val sectionDivider: SectionDivider = SectionDivider.Gap,
     val serverInfo: ServerInfo = ServerInfo.Description,
     val grid: ServerGrid = ServerGrid.Auto,
-    val homeBg: HomeBg = HomeBg.Grain,
+    val homeBg: HomeBg = HomeBg.Dots,
     val exitFlags: Boolean = false,
     val pingParallel: Int = 16,
     val pingTimeout: Int = 5,
@@ -494,7 +474,7 @@ data class Settings(
                 sectionDivider = SectionDivider.of(o.optString("sectionDivider")) ?: SectionDivider.Gap,
                 serverInfo = ServerInfo.of(o.optString("serverInfo")) ?: ServerInfo.Description,
                 grid = ServerGrid.of(o.optString("grid")) ?: ServerGrid.Auto,
-                homeBg = HomeBg.of(o.optString("homeBg")) ?: HomeBg.Grain,
+                homeBg = HomeBg.of(o.optString("homeBg")) ?: HomeBg.Dots,
                 exitFlags = o.optBoolean("exitFlags", false),
                 pingParallel = o.optInt("pingParallel", 16).let { if (it == 0) 32 else it },
                 pingTimeout = o.optInt("pingTimeout", 5),
@@ -612,14 +592,13 @@ data class Settings(
     }
 }
 
-enum class ServerDns(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Auto("auto", "Авто", "Auto"),
-    Cloudflare("cloudflare", "Cloudflare", "Cloudflare"),
-    Google("google", "Google", "Google"),
-    System("system", "Системный", "System"),
-    Custom("custom", "Свой", "Custom");
+enum class ServerDns(val key: String, @StringRes val title: Int) {
+    Auto("auto", R.string.settings_dns_auto),
+    Cloudflare("cloudflare", R.string.settings_dns_cloudflare),
+    Google("google", R.string.settings_dns_google),
+    System("system", R.string.settings_dns_system),
+    Custom("custom", R.string.settings_dns_custom);
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key }
     }

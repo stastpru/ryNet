@@ -1,7 +1,7 @@
 package dev.yzewe.rynet.data
 
 import androidx.test.core.app.ApplicationProvider
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import java.net.ServerSocket
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
@@ -36,14 +36,14 @@ class SubscriptionErrorsTest {
     @Test
     fun refusedConnectionSaysTheSiteIsNotResponding() {
         val e = failure("http://127.0.0.1:9/sub")
-        assertEquals(tr("Сайт подписки не отвечает — возможно, он недоступен в этой сети", "The subscription site isn't responding — it may be unreachable on this network"), e.message)
+        assertEquals(ctx.getString(R.string.servers_sub_not_responding), e.message)
     }
 
     @Test
     fun notFoundSaysTheLinkIsOutdated() {
         val port = serve("404 Not Found")
         val e = failure("http://127.0.0.1:$port/sub")
-        assertEquals(tr("Ссылка не найдена — возможно, устарела: возьмите новую у провайдера", "Link not found — it may be outdated: get a new one from the provider"), e.message)
+        assertEquals(ctx.getString(R.string.servers_sub_link_not_found), e.message)
     }
 
     @Test

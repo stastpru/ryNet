@@ -60,11 +60,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 
 @Composable
 fun PageScaffold(
@@ -196,6 +197,6 @@ fun CircleBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(Glyph.Back, contentDescription = tr("Назад", "Back"), tint = c.onSurface, modifier = Modifier.size(24.dp))
+        Icon(Glyph.Back, contentDescription = stringResource(R.string.settings_back), tint = c.onSurface, modifier = Modifier.size(24.dp))
     }
 }

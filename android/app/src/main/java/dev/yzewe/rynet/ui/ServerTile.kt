@@ -114,6 +114,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -131,6 +132,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
@@ -143,8 +145,6 @@ import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subscription
 import dev.yzewe.rynet.data.byRemarks
 import dev.yzewe.rynet.data.pinnedBy
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import java.text.Collator
 import java.util.IdentityHashMap
 import kotlinx.coroutines.delay
@@ -203,7 +203,7 @@ internal fun ServerTile(
                 Box(Modifier.weight(1f)) {
                     when {
                         broken -> Sub(error.orEmpty().substringBefore(':').substringBefore(" — "), if (selected) content else MaterialTheme.colorScheme.error, small)
-                        !p.supported -> Sub(listOf(shortKind(p.kind), tr("не поддерживается", "not supported")).filter { it.isNotEmpty() }.joinToString(" · "), dim, small)
+                        !p.supported -> Sub(listOf(shortKind(p.kind), stringResource(R.string.servers_not_supported_lower)).filter { it.isNotEmpty() }.joinToString(" · "), dim, small)
                         info == ServerInfo.Description -> Sub(p.description ?: tileKind(p, wide), dim, small)
                         else -> Sub(tileKind(p, wide), dim, small)
                     }
@@ -229,8 +229,9 @@ internal fun adaptiveColumns(widthDp: Int, fixed: Int? = null): Int {
     }
 }
 
+@Composable
 private fun tileKind(p: Profile, wide: Boolean): String = when {
-    p.members.isNotEmpty() -> tr("Балансер · ${p.members.size}", "Balancer · ${p.members.size}")
+    p.members.isNotEmpty() -> stringResource(R.string.servers_balancer_count, p.members.size)
     wide -> p.kind
     else -> shortKind(p.kind)
 }
@@ -255,13 +256,13 @@ fun PingText(ms: Int, style: TextStyle, on: Color? = null, short: Boolean = fals
     }
     if (ms == Pings.FAILED) {
         val d = with(LocalDensity.current) { style.fontSize.toDp() }
-        Icon(Glyph.Close, tr("Не работает", "Not working"), tint = color, modifier = Modifier.size(d + 4.dp))
+        Icon(Glyph.Close, stringResource(R.string.servers_not_working), tint = color, modifier = Modifier.size(d + 4.dp))
         return
     }
     val text = when {
         short -> if (ms >= 0) "$ms" else "—"
-        ms >= 0 -> tr("$ms мс", "$ms ms")
-        else -> tr("нет ответа", "no response")
+        ms >= 0 -> stringResource(R.string.servers_ping_ms, ms)
+        else -> stringResource(R.string.servers_no_response)
     }
     Text(text, style = style, color = color, maxLines = 1)
 }
@@ -312,7 +313,7 @@ fun PingFab(progress: Float?, onClick: () -> Unit, modifier: Modifier = Modifier
             ) { on ->
                 FilledIcon(
                     if (on) Glyph.Stop else Glyph.Bolt,
-                    if (on) tr("Остановить проверку", "Stop checking") else tr("Проверить пинг", "Check ping"),
+                    if (on) stringResource(R.string.servers_stop_checking) else stringResource(R.string.servers_check_ping),
                     LocalContentColor.current,
                     Modifier.size(if (on) 18.dp else 24.dp)
                 )

@@ -3,7 +3,7 @@ package dev.yzewe.rynet.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
@@ -130,7 +130,7 @@ object Update {
         return conn
     }
 
-    private fun failed(code: Int) = java.io.IOException(tr("Сайт ответил $code", "The site responded with $code"))
+    private fun failed(ctx: Context, code: Int) = java.io.IOException(ctx.getString(R.string.settings_update_http, code))
 
     private fun fetch(ctx: Context, api: String): String? {
         val conn = open(ctx, api)
@@ -170,11 +170,11 @@ object Update {
         conn.requestMethod = "HEAD"
         try {
             val location = withDeadline(conn, CHECK_MS) {
-                if (conn.responseCode !in 301..308) throw failed(conn.responseCode)
+                if (conn.responseCode !in 301..308) throw failed(ctx, conn.responseCode)
                 conn.getHeaderField("Location")
             }
             val release = location?.let { parseLocation(it, url) }
-                ?: error(tr("Не удалось определить версию на сервере", "Couldn't determine the version on the server"))
+                ?: error(ctx.getString(R.string.settings_update_no_version))
             return release.takeIf { isNewer(it.version, it.build, installed(ctx), installedBuild(ctx)) }?.withNews(ctx)
         } finally {
             conn.disconnect()
@@ -189,10 +189,10 @@ object Update {
         val conn = open(ctx, release.url)
         try {
             withDeadline(conn, DOWNLOAD_MS) { d ->
-                if (conn.responseCode != 200) throw failed(conn.responseCode)
+                if (conn.responseCode != 200) throw failed(ctx, conn.responseCode)
                 val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.bytes.takeIf { it > 0 } ?: -1L
-                require(total <= MAX_APK) { tr("Файл слишком большой", "File is too large") }
-                require(release.bytes <= 0 || conn.contentLengthLong <= 0 || conn.contentLengthLong == release.bytes) { tr("Размер файла не совпал", "The file size doesn't match") }
+                require(total <= MAX_APK) { ctx.getString(R.string.settings_backup_file_too_large) }
+                require(release.bytes <= 0 || conn.contentLengthLong <= 0 || conn.contentLengthLong == release.bytes) { ctx.getString(R.string.settings_update_size_mismatch) }
                 var done = 0L
                 d.wrap(conn.inputStream).use { input ->
                     file.outputStream().use { out ->
@@ -203,7 +203,7 @@ object Update {
                             out.write(buf, 0, n)
                             sha.update(buf, 0, n)
                             done += n
-                            require(done <= MAX_APK) { tr("Файл слишком большой", "File is too large") }
+                            require(done <= MAX_APK) { ctx.getString(R.string.settings_backup_file_too_large) }
                             onProgress(if (total > 0) done.toFloat() / total else -1f)
                         }
                     }
@@ -217,15 +217,15 @@ object Update {
         }
         if (release.bytes > 0 && file.length() != release.bytes) {
             file.delete()
-            error(tr("Размер скачанного файла не совпал", "The downloaded file's size doesn't match"))
+            error(ctx.getString(R.string.settings_update_downloaded_size))
         }
         if (!isApk(file)) {
             file.delete()
-            error(tr("Скачанный файл не похож на APK", "The downloaded file doesn't look like an APK"))
+            error(ctx.getString(R.string.settings_update_not_apk))
         }
         if (release.sha256 != null && sha.digest().joinToString("") { "%02x".format(it) } != release.sha256) {
             file.delete()
-            error(tr("Контрольная сумма скачанного файла не совпала", "The downloaded file's checksum doesn't match"))
+            error(ctx.getString(R.string.settings_update_checksum))
         }
         return file
     }

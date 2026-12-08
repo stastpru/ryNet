@@ -28,9 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 
 val ExpandedWidth = 840.dp
 
@@ -54,7 +55,7 @@ internal fun SearchField(
     value: String,
     onChange: (String) -> Unit,
     modifier: Modifier,
-    hint: String = tr("Страна, город или протокол", "Country, city or protocol")
+    hint: String = stringResource(R.string.settings_search_hint)
 ) {
     val c = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
@@ -79,7 +80,7 @@ internal fun SearchField(
         }
         if (value.isNotEmpty()) {
             IconButton(onClick = { onChange("") }) {
-                Icon(Glyph.Close, tr("Очистить", "Clear"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(Glyph.Close, stringResource(R.string.settings_search_clear), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         } else {
             Spacer(Modifier.width(12.dp))

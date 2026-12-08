@@ -2,6 +2,7 @@
 
 package dev.yzewe.rynet.ui
 
+import android.content.res.Resources
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -33,56 +34,58 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 
 internal data class ErrorReason(val title: String, val hint: String, val details: String?)
 
-internal fun errorReason(message: String?): ErrorReason {
+internal fun errorReason(res: Resources, message: String?): ErrorReason {
     val m = message.orEmpty().trim()
-    val update = tr("Обновите подписку или выберите другой сервер", "Update the subscription or choose another server")
-    val other = tr("Выберите другой сервер", "Choose another server")
-    val net = tr("Проверьте интернет или выберите другой сервер", "Check the internet or choose another server")
-    val failed = tr("Не удалось подключиться", "Could not connect")
+    val update = res.getString(R.string.connect_error_update_hint)
+    val other = res.getString(R.string.connect_error_other_hint)
+    val net = res.getString(R.string.connect_error_net_hint)
+    val failed = res.getString(R.string.connect_error_failed)
     fun r(title: String, hint: String) = ErrorReason(title, hint, m.takeIf { it.isNotEmpty() && it != title })
     fun has(vararg s: String) = s.any { m.contains(it, ignoreCase = true) }
     return when {
         m.isEmpty() -> ErrorReason(failed, net, null)
 
-        has("разрешения на VPN", "VPN permission") -> ErrorReason(tr("VPN занят другим приложением", "Another app holds the VPN"), tr("Отключите другой VPN и повторите", "Turn off the other VPN and retry"), null)
+        has("разрешения на VPN", "VPN permission") -> ErrorReason(res.getString(R.string.connect_error_vpn_busy), res.getString(R.string.connect_error_vpn_busy_hint), null)
 
-        has("Не выбран сервер", "No server selected") -> ErrorReason(tr("Сервер не выбран", "No server selected"), tr("Выберите сервер в списке", "Choose a server in the list"), null)
+        has("Не выбран сервер", "No server selected") -> ErrorReason(res.getString(R.string.connect_error_no_server), res.getString(R.string.connect_error_no_server_hint), null)
 
-        has("ключ REALITY", "REALITY key") -> r(tr("Сервер отклонил ключ", "The server rejected the key"), update)
+        has("ключ REALITY", "REALITY key") -> r(res.getString(R.string.connect_error_key), update)
 
-        has("Неверный пароль", "неверный UUID", "Wrong password", "wrong UUID") -> r(tr("Сервер не принял пароль", "The server rejected the password"), update)
+        has("Неверный пароль", "неверный UUID", "Wrong password", "wrong UUID") -> r(res.getString(R.string.connect_error_password), update)
 
-        has("Сертификат", "certificate") -> r(tr("Сертификат не прошёл проверку", "Certificate check failed"), update)
+        has("Сертификат", "certificate") -> r(res.getString(R.string.connect_error_certificate), update)
 
         has("отказал в TLS", "не по TLS", "ошибкой HTTP", "HTTP/2", "не так, как ждали", "rejected TLS", "answer with TLS", "HTTP error", "Unexpected server reply") ->
-            r(tr("Сервер не принял настройки", "The server rejected the settings"), update)
+            r(res.getString(R.string.connect_error_settings), update)
 
-        has("Разрыв TLS", "блокировк", "TLS dropped", "blocking") -> r(tr("Похоже на блокировку", "Looks like blocking"), tr("Попробуйте другой сервер или протокол", "Try another server or protocol"))
+        has("Разрыв TLS", "блокировк", "TLS dropped", "blocking") -> r(res.getString(R.string.connect_error_blocking), res.getString(R.string.connect_error_blocking_hint))
 
-        has("Таймаут", "Timeout") -> r(tr("Сервер не отвечает", "The server does not respond"), net)
+        has("Таймаут", "Timeout") -> r(res.getString(R.string.connect_error_no_response), net)
 
-        has("отклонил соединение", "refused the connection") -> r(tr("Сервер не принимает соединения", "The server refuses connections"), other)
+        has("отклонил соединение", "refused the connection") -> r(res.getString(R.string.connect_error_refused), other)
 
         has("закрыл соединение", "оборвал поток", "Соединение прервано", "closed the connection", "dropped the stream", "Connection aborted") ->
-            r(tr("Сервер оборвал соединение", "The server dropped the connection"), update)
+            r(res.getString(R.string.connect_error_dropped), update)
 
-        has("Нет сети", "Нет доступа к сети", "No network") -> r(tr("Нет сети", "No network"), tr("Проверьте подключение к интернету", "Check your internet connection"))
+        has("Нет сети", "Нет доступа к сети", "No network") -> r(res.getString(R.string.connect_error_no_network), res.getString(R.string.connect_error_no_network_hint))
 
-        has("недоступен", "unreachable", "not available") -> r(tr("Нет связи с сервером", "Cannot reach the server"), net)
+        has("недоступен", "unreachable", "not available") -> r(res.getString(R.string.connect_error_unreachable), net)
 
-        has("(DNS)") -> r(tr("Адрес сервера не найден", "Server address not found"), tr("Проверьте интернет или обновите подписку", "Check the internet or update the subscription"))
+        has("(DNS)") -> r(res.getString(R.string.connect_error_dns), res.getString(R.string.connect_error_dns_hint))
 
-        has("Неправильная конфигурация", "Invalid configuration") -> r(tr("Сервер настроен неверно", "The server is misconfigured"), update)
+        has("Неправильная конфигурация", "Invalid configuration") -> r(res.getString(R.string.connect_error_misconfigured), update)
 
-        has("Не поддерживается", "not supported") -> r(tr("Сервер не поддерживается", "The server is not supported"), other)
+        has("Не поддерживается", "not supported") -> r(res.getString(R.string.connect_error_unsupported), other)
 
-        has("Ядро остановилось", "Core stopped") -> r(tr("Подключение прервалось", "The connection was interrupted"), tr("Попробуйте ещё раз", "Try again"))
+        has("Ядро остановилось", "Core stopped") -> r(res.getString(R.string.connect_error_interrupted), res.getString(R.string.connect_error_try_again))
 
         else -> {
             val head = m.substringBefore(": ").removePrefix("Ошибка").removePrefix("Error").trim().ifEmpty { failed }
@@ -93,7 +96,8 @@ internal fun errorReason(message: String?): ErrorReason {
 
 @Composable
 internal fun ConnectError(message: String?, onRetry: () -> Unit, onServers: () -> Unit, modifier: Modifier = Modifier, align: Alignment.Horizontal = Alignment.CenterHorizontally) {
-    val reason = remember(message) { errorReason(message) }
+    val res = LocalResources.current
+    val reason = remember(message, res) { errorReason(res, message) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = align) {
         ReasonCard(reason)
         Spacer(Modifier.height(16.dp))
@@ -104,8 +108,8 @@ internal fun ConnectError(message: String?, onRetry: () -> Unit, onServers: () -
 @Composable
 internal fun RetryActions(onRetry: () -> Unit, onServers: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(tr("Повторить", "Retry"), onRetry, haptic = Haptic.Confirm, leading = { Icon(Glyph.Refresh, null, modifier = Modifier.size(22.dp)) })
-        PillButton(tr("Другой сервер", "Another server"), onServers, accent = false)
+        PillButton(stringResource(R.string.connect_error_retry), onRetry, haptic = Haptic.Confirm, leading = { Icon(Glyph.Refresh, null, modifier = Modifier.size(22.dp)) })
+        PillButton(stringResource(R.string.connect_error_another_server), onServers, accent = false)
     }
 }
 
@@ -142,12 +146,12 @@ private fun ReasonCard(reason: ErrorReason) {
             Modifier
                 .padding(start = 20.dp, top = 4.dp)
                 .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.Button, onClickLabel = if (open) tr("Скрыть", "Hide") else tr("Подробнее", "Details")) { open = !open }
+                .clickable(role = Role.Button, onClickLabel = if (open) stringResource(R.string.connect_error_hide) else stringResource(R.string.connect_error_details)) { open = !open }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(if (open) tr("Скрыть", "Hide") else tr("Подробнее", "Details"), style = MaterialTheme.typography.labelLarge, color = c.onErrorContainer)
+            Text(if (open) stringResource(R.string.connect_error_hide) else stringResource(R.string.connect_error_details), style = MaterialTheme.typography.labelLarge, color = c.onErrorContainer)
             Icon(Glyph.ArrowDown, null, tint = c.onErrorContainer, modifier = Modifier.size(18.dp).rotate(turn))
         }
     }

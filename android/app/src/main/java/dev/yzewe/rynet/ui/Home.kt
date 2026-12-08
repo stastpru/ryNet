@@ -30,7 +30,7 @@ data class HomeData(
     val quickSubs: () -> List<SlideItem> = { emptyList() },
     val autoOn: Boolean = false,
     val autoSub: String? = null,
-    val bg: dev.yzewe.rynet.data.HomeBg = dev.yzewe.rynet.data.HomeBg.Grain
+    val bg: dev.yzewe.rynet.data.HomeBg = dev.yzewe.rynet.data.HomeBg.Dots
 )
 
 class HomeActions(

@@ -5,6 +5,7 @@ import android.content.Context
 object Usage {
     private const val PREFS = "server-usage"
     private const val SEP = "\u0000"
+    private const val TAB = "\u0000tab"
 
     fun bump(ctx: Context, sel: Selection) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -17,8 +18,16 @@ object Usage {
         .sortedByDescending { it.second }
         .map { it.first }
 
+    const val ALL_TAB = "\u0000all"
+
+    fun tab(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(TAB, null)
+
+    fun keepTab(ctx: Context, id: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(TAB, id).apply()
+    }
+
     fun forget(ctx: Context, sub: String) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        p.edit().apply { p.all.keys.filter { it.startsWith(sub + SEP) }.forEach(::remove) }.apply()
+        p.edit().apply { p.all.keys.filter { it.startsWith(sub + SEP) }.forEach(::remove); if (p.getString(TAB, null) == sub) remove(TAB) }.apply()
     }
 }

@@ -33,6 +33,15 @@ class DeepLinkTest {
     }
 
     @Test
+    fun base64ConfigsAreServers() {
+        val config = """{"remarks":"T","outbounds":[{"tag":"proxy","protocol":"wireguard","settings":{"server":"10.0.0.1","server_port":1}}]}"""
+        val b64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(config.toByteArray())
+        val t = DeepLink.parse("rynet://add/$b64")
+        assertTrue(t is DeepLink.Target.Servers)
+        assertEquals(config, (t as DeepLink.Target.Servers).text)
+    }
+
+    @Test
     fun otherLinksAreIgnored() {
         assertNull(DeepLink.parse("rynet://set/abc"))
         assertNull(DeepLink.parse("rynet://add/"))

@@ -3,6 +3,7 @@
 package dev.yzewe.rynet.ui
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,8 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Status
-import dev.yzewe.rynet.tr
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -73,17 +75,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-enum class OrbStyle(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Wave("wave", "Волна", "Wave"),
-    Gulp("gulp", "Глоток", "Gulp"),
-    Sketch("sketch", "Набросок", "Sketch"),
-    Ribbon("ribbon", "Лента", "Ribbon"),
-    Rope("rope", "Канат", "Rope"),
-    Chase("chase", "Догонялки", "Chase"),
-    Breathe("breathe", "Дыхание", "Breathe")
+enum class OrbStyle(val key: String, @StringRes val title: Int) {
+    Wave("wave", R.string.orb_style_wave),
+    Gulp("gulp", R.string.orb_style_gulp),
+    Sketch("sketch", R.string.orb_style_sketch),
+    Ribbon("ribbon", R.string.orb_style_ribbon),
+    Rope("rope", R.string.orb_style_rope),
+    Chase("chase", R.string.orb_style_chase),
+    Breathe("breathe", R.string.orb_style_breathe)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
@@ -227,6 +228,8 @@ fun ConnectOrb(
 
     val ring by animateFloatAsState(if (focused) 1f else 0f, motion.fastEffectsSpec(), label = "focusRing")
     val ringColor = c.primary
+    val disconnectLabel = stringResource(R.string.orb_disconnect)
+    val connectLabel = stringResource(R.string.orb_connect)
     Box(
         modifier.size(size * FIELD).drawBehind {
             if (ring > 0f) drawCircle(ringColor.copy(alpha = ring), radius = this.size.minDimension / 2f - 2.dp.toPx(), style = Stroke(3.dp.toPx()))
@@ -243,7 +246,7 @@ fun ConnectOrb(
                     translationX = m.shake.value * 18f * sin(m.shake.value * 28f)
                 }
                 .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = if (status == Status.On) tr("Отключить", "Disconnect") else tr("Подключить", "Connect") }
+                .semantics { contentDescription = if (status == Status.On) disconnectLabel else connectLabel }
         ) {
             val d = this.size.minDimension / FIELD
             m.fit(this.size, d)

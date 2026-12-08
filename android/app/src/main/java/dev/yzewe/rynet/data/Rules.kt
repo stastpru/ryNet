@@ -1,29 +1,28 @@
 package dev.yzewe.rynet.data
 
-import dev.yzewe.rynet.tr
+import androidx.annotation.StringRes
+import dev.yzewe.rynet.R
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class RuleKind(val key: String, private val ruTitle: String, private val enTitle: String) {
-    Domain("domain", "Домен", "Domain"),
-    Ip("ip", "IP", "IP"),
-    App("app", "Приложение", "App")
+enum class RuleKind(val key: String, @StringRes val title: Int) {
+    Domain("domain", R.string.rules_kind_domain),
+    Ip("ip", R.string.rules_kind_ip),
+    App("app", R.string.rules_kind_app)
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 
-enum class RuleAction(val key: String, private val ruTitle: String, private val enTitle: String, val mihomo: String) {
-    Proxy("proxy", "Через VPN", "Through VPN", "PROXY"),
-    Direct("direct", "Напрямую", "Direct", "DIRECT"),
-    Block("block", "Блок", "Block", "REJECT"),
-    Server("server", "Через сервер", "Via server", "")
+enum class RuleAction(val key: String, @StringRes val title: Int, val mihomo: String) {
+    Proxy("proxy", R.string.rules_action_proxy, "PROXY"),
+    Direct("direct", R.string.rules_action_direct, "DIRECT"),
+    Block("block", R.string.rules_action_block, "REJECT"),
+    Server("server", R.string.rules_action_server, "")
     ;
 
-    val title: String get() = tr(ruTitle, enTitle)
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
     }

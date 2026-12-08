@@ -22,14 +22,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.Selection
 import dev.yzewe.rynet.data.ServerInfo
 import dev.yzewe.rynet.data.ServerSort
-import dev.yzewe.rynet.tr
 
 class AllEntry(val sub: String, val p: Profile, val ping: Int?, val error: String?, val waiting: Boolean) {
     val key: String get() = sub + "\u001f" + p.remarks
@@ -92,13 +93,13 @@ fun AllServersContent(
                 }
             }
             if (top.isNotEmpty()) {
-                item(key = "pin-h", span = { GridItemSpan(maxLineSpan) }) { header(tr("Закреплённые · ${top.size}", "Pinned · ${top.size}")) }
+                item(key = "pin-h", span = { GridItemSpan(maxLineSpan) }) { header(stringResource(R.string.servers_pinned_count, top.size)) }
                 itemsIndexed(top, key = { _, e -> "pin:" + e.key }) { j, e ->
                     ServerTile(e.p, e.ping, e.error, e.selection == selected, cols == 1, info, Modifier.animateItem(placementSpec = placement).enter(j / cols, since), waiting = e.waiting, onLongClick = { onLongClick(e) }) { onSelect(e) }
                 }
             }
             if (top.isNotEmpty() && rest.isNotEmpty() && q.isEmpty()) {
-                item(key = "all-h", span = { GridItemSpan(maxLineSpan) }) { header(tr("Все серверы · ${rest.size}", "All servers · ${rest.size}")) }
+                item(key = "all-h", span = { GridItemSpan(maxLineSpan) }) { header(stringResource(R.string.servers_all_count, rest.size)) }
             }
             val from = (top.size + cols - 1) / cols
             itemsIndexed(rest, key = { _, e -> e.key }) { j, e ->
@@ -111,7 +112,7 @@ fun AllServersContent(
             if (q.isNotEmpty() && shown.isEmpty()) {
                 item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        tr("Ничего не найдено", "Nothing found"),
+                        stringResource(R.string.servers_nothing_found),
                         color = c.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
@@ -146,7 +147,7 @@ private fun AutoTile(active: Boolean, pick: AllEntry?, onClick: () -> Unit) {
         ) { androidx.compose.material3.Icon(Glyph.Auto, null, tint = if (active) c.onPrimary else c.onPrimaryContainer, modifier = Modifier.size(24.dp)) }
         androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(tr("Автовыбор", "Auto select"), style = MaterialTheme.typography.titleMediumEmphasized, color = fg)
+            Text(stringResource(R.string.servers_auto_select), style = MaterialTheme.typography.titleMediumEmphasized, color = fg)
             pick?.let { e ->
                 Text(
                     listOfNotNull(e.p.flag.takeIf { it.isNotBlank() }, e.p.name).joinToString(" "),

@@ -6,7 +6,6 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dev.yzewe.rynet.R
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.vpn.Control
 import dev.yzewe.rynet.vpn.ShortcutActivity
 
@@ -24,32 +23,32 @@ object Shortcuts {
                     item(
                         app,
                         "toggle",
-                        tr("Вкл / выкл", "On / off"),
-                        tr("Включить или выключить VPN", "Turn VPN on or off"),
+                        app.getString(R.string.settings_shortcut_toggle),
+                        app.getString(R.string.settings_shortcut_toggle_long),
                         R.drawable.sc_power,
                         Intent(app, ShortcutActivity::class.java).setAction(Control.TOGGLE)
                     ),
                     item(
                         app,
                         "servers",
-                        tr("Серверы", "Servers"),
-                        tr("Список серверов", "Server list"),
+                        app.getString(R.string.settings_shortcut_servers),
+                        app.getString(R.string.settings_shortcut_servers_long),
                         R.drawable.sc_servers,
                         home { putExtra(HomeActivity.EXTRA_SERVERS, true) }
                     ),
                     item(
                         app,
                         "refresh",
-                        tr("Обновить", "Update"),
-                        tr("Обновить подписки", "Update subscriptions"),
+                        app.getString(R.string.settings_shortcut_refresh),
+                        app.getString(R.string.settings_shortcut_refresh_long),
                         R.drawable.sc_refresh,
                         home { putExtra(EXTRA, REFRESH) }
                     ),
                     item(
                         app,
                         "speed",
-                        tr("Скорость", "Speed"),
-                        tr("Проверить скорость", "Test speed"),
+                        app.getString(R.string.settings_shortcut_speed),
+                        app.getString(R.string.settings_shortcut_speed_long),
                         R.drawable.sc_speed,
                         home { putExtra(EXTRA, SPEED) }
                     )

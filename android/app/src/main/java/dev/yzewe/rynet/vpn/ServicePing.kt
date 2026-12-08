@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import dev.yzewe.rynet.vpn.RynetService.Companion.PING_HOSTS_MS
@@ -80,7 +79,7 @@ internal fun RynetService.ping(sub: String, startId: Int, only: String? = null, 
     Pings.publish(this, prev)
     Thread({
         val parsed = runCatching {
-            val config = Subs.body(this, sub) ?: error(tr("Нет подписки", "No subscription"))
+            val config = Subs.body(this, sub) ?: error(getString(R.string.vpn_no_subscription))
             val all = Subscription.parse(config).let { if (Subs.split(this, sub)) Subscription.split(it) else it }
             val targets = when {
                 names != null -> all.filter { it.remarks in names }

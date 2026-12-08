@@ -114,7 +114,9 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -132,6 +134,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.Local
 import dev.yzewe.rynet.data.Pings
@@ -144,8 +147,6 @@ import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subscription
 import dev.yzewe.rynet.data.byRemarks
 import dev.yzewe.rynet.data.pinnedBy
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import java.text.Collator
 import java.util.IdentityHashMap
 import kotlinx.coroutines.delay
@@ -169,7 +170,7 @@ fun ServersSheet(
     onStopPing: () -> Unit = {},
     onCheck: (Profile) -> Unit = {},
     onSpeed: ((Profile) -> Unit)? = null,
-    title: String = tr("Серверы", "Servers"),
+    title: String = stringResource(R.string.servers_title),
     header: @Composable () -> Unit = {},
     contentKey: Any? = null,
     edit: ServerEdit? = null,
@@ -202,7 +203,7 @@ fun ServersSheet(
                 query,
                 { query = it },
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).onFocusChanged { focused = it.hasFocus },
-                hint = tr("Поиск серверов", "Search servers")
+                hint = stringResource(R.string.servers_search_servers)
             )
             AnimatedContent(
                 targetState = contentKey to profiles,
@@ -270,8 +271,9 @@ fun ServersContent(
             onSelect(p)
         }
     }
-    val grouped = remember(profiles, view) {
-        val all = Subscription.sections(profiles)
+    val res = LocalResources.current
+    val grouped = remember(profiles, view, res) {
+        val all = Subscription.sections(profiles) { res.getString(it.title) }
         if (view == ServerView.Single) all.filter { it.items.isEmpty() } + Section("", all.flatMap { it.items }) else all
     }
     val notices = LocalNotices.current
@@ -347,7 +349,7 @@ fun ServersContent(
                 if (q.isNotEmpty() && sections.isEmpty()) {
                     item(key = "none", span = { GridItemSpan(maxLineSpan) }, contentType = "none") {
                         Text(
-                            tr("Ничего не найдено", "Nothing found"),
+                            stringResource(R.string.servers_nothing_found),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center,
@@ -357,7 +359,7 @@ fun ServersContent(
                 }
                 if (pinned.isNotEmpty()) {
                     item(key = "pinned", span = { GridItemSpan(maxLineSpan) }, contentType = "section") {
-                        Box { SectionHeader(Section(tr("Закреплённые", "Pinned"), pinned), pinned.size) }
+                        Box { SectionHeader(Section(stringResource(R.string.servers_pinned), pinned), pinned.size) }
                     }
                     itemsIndexed(pinned, key = { _, p -> "pin:" + (keys[p] ?: p.remarks) }, contentType = { _, _ -> "server" }) { j, p ->
                         ServerTile(
@@ -544,7 +546,7 @@ private fun BalancerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PillButton(
-                        tr("Проверить", "Check"),
+                        stringResource(R.string.servers_check),
                         checkAll,
                         Modifier.weight(1f),
                         accent = false,
@@ -560,7 +562,7 @@ private fun BalancerSheet(
                     )
                     if (b.remarks == connectedProfile && onDisconnect != null) {
                         PillButton(
-                            tr("Отключиться", "Disconnect"),
+                            stringResource(R.string.servers_disconnect),
                             {
                                 disconnect = true
                                 close++
@@ -570,7 +572,7 @@ private fun BalancerSheet(
                         )
                     } else {
                         PillButton(
-                            if (b.remarks == selected) tr("Выбран", "Selected") else tr("Подключиться", "Connect"),
+                            if (b.remarks == selected) stringResource(R.string.servers_selected) else stringResource(R.string.servers_connect),
                             {
                                 chosen = b
                                 close++

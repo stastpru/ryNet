@@ -38,15 +38,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Sub
 import dev.yzewe.rynet.data.Subs
 import dev.yzewe.rynet.data.hostOf
-import dev.yzewe.rynet.tr
 
 val LocalSubEdit = staticCompositionLocalOf<((Sub) -> Unit)?> { null }
 
@@ -66,7 +67,8 @@ fun SubEditDialog(
     var failed by rememberSaveable { mutableStateOf<String?>(null) }
     var splitOn by rememberSaveable { mutableStateOf(split) }
     val view = LocalView.current
-    val valid = Subs.validUrl(url)
+    val plugin = dev.yzewe.rynet.data.Plugins.idOf(sub.info.url) != null
+    val valid = plugin || Subs.validUrl(url)
     val nameFocus = remember { FocusRequester() }
     val urlFocus = remember { FocusRequester() }
 
@@ -93,13 +95,13 @@ fun SubEditDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         properties = DialogProperties(dismissOnClickOutside = !busy, dismissOnBackPress = !busy),
         icon = { Icon(Glyph.Edit, contentDescription = null) },
-        title = { Text(tr("Подписка", "Subscription")) },
+        title = { Text(stringResource(R.string.servers_subscription)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(tr("Название", "Name")) },
+                    label = { Text(stringResource(R.string.servers_name)) },
                     placeholder = { Text(sub.panelTitle ?: host) },
                     singleLine = true,
                     enabled = !busy,
@@ -110,22 +112,22 @@ fun SubEditDialog(
                             IconButton(onClick = {
                                 name = ""
                                 runCatching { nameFocus.requestFocus() }
-                            }, enabled = !busy) { Icon(Glyph.Close, tr("Очистить", "Clear")) }
+                            }, enabled = !busy) { Icon(Glyph.Close, stringResource(R.string.servers_clear)) }
                         }
                     },
                     modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).remoteField(MaterialTheme.shapes.large)
                 )
-                OutlinedTextField(
+                if (!plugin) OutlinedTextField(
                     value = url,
                     onValueChange = {
                         url = it
                         failed = null
                     },
-                    label = { Text(tr("Ссылка", "Link")) },
+                    label = { Text(stringResource(R.string.servers_link)) },
                     maxLines = 4,
                     enabled = !busy,
                     isError = !valid || failed != null,
-                    supportingText = (failed ?: tr("Нужна ссылка http:// или https://", "Needs an http:// or https:// link").takeIf { !valid })?.let { t -> { Text(t) } },
+                    supportingText = (failed ?: stringResource(R.string.servers_needs_http).takeIf { !valid })?.let { t -> { Text(t) } },
                     shape = MaterialTheme.shapes.large,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { save() }),
@@ -138,9 +140,9 @@ fun SubEditDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(tr("Развернуть балансеры", "Expand balancers"), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.servers_expand_balancers), style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                tr("Показать каждый сервер балансера отдельно", "Show each balancer server separately"),
+                                stringResource(R.string.servers_expand_balancers_hint),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -154,10 +156,10 @@ fun SubEditDialog(
         confirmButton = {
             TextButton(onClick = ::save, enabled = valid && !busy) {
                 AnimatedContent(busy, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentAlignment = Alignment.Center, label = "save") { b ->
-                    if (b) LoadingIndicator(Modifier.size(24.dp)) else Text(tr("Сохранить", "Save"))
+                    if (b) LoadingIndicator(Modifier.size(24.dp)) else Text(stringResource(R.string.servers_save))
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(tr("Отмена", "Cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.servers_cancel)) } }
     )
 }

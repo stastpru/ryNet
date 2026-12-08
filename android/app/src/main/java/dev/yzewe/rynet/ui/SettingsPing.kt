@@ -125,6 +125,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -144,6 +146,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Hwid
 import dev.yzewe.rynet.data.PingMode
@@ -153,8 +156,6 @@ import dev.yzewe.rynet.data.ServerSort
 import dev.yzewe.rynet.data.ServerView
 import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.SubClient
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -164,34 +165,35 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private fun healthLabel(sec: Int): String = if (sec < 60) tr("$sec с", "$sec s") else tr("${sec / 60} мин", "${sec / 60} min")
+private fun healthLabel(res: android.content.res.Resources, sec: Int): String = if (sec < 60) res.getString(R.string.settings_health_sec, sec) else res.getString(R.string.settings_health_min, sec / 60)
 
 private fun List<Int>.nearest(value: Int): Int = minBy { abs(it - value) }
 
 @Composable
 internal fun HealthGroup(settings: Settings, onChange: (Settings) -> Unit) {
-    Header(tr("Контроль соединения", "Connection monitor"))
+    val res = LocalResources.current
+    Header(stringResource(R.string.settings_health))
     Group(
         listOf(
             Item(
                 Glyph.Heart,
                 MaterialShapes.Cookie12Sided,
-                tr("Следить за связью", "Monitor connection"),
-                tr("Проверять, отвечает ли текущий сервер", "Check that the active server responds"),
+                stringResource(R.string.settings_health_check),
+                stringResource(R.string.settings_health_check_summary),
                 settings.healthCheck
             ) { onChange(settings.copy(healthCheck = !settings.healthCheck)) }
         )
     )
     Reveal(settings.healthCheck) {
         StepBlock(
-            tr("Интервал", "Interval"),
+            stringResource(R.string.settings_health_interval),
             Settings.HEALTH_STEPS,
             Settings.HEALTH_STEPS.nearest(settings.healthSec),
-            ::healthLabel,
-            tick = { if (it < 60) tr("${it}с", "${it}s") else tr("${it / 60}м", "${it / 60}m") }
+            { healthLabel(res, it) },
+            tick = { if (it < 60) res.getString(R.string.settings_health_tick_sec, it) else res.getString(R.string.settings_health_tick_min, it / 60) }
         ) { onChange(settings.copy(healthSec = it)) }
         ChoiceBlock(
-            tr("При потере ответа", "On lost response"),
+            stringResource(R.string.settings_health_on_lost),
             listOf(0, 1, 2),
             if (settings.healthIdle) {
                 2
@@ -202,9 +204,9 @@ internal fun HealthGroup(settings: Settings, onChange: (Settings) -> Unit) {
             },
             {
                 when (it) {
-                    1 -> tr("Сменить сервер", "Switch server")
-                    2 -> tr("Только уведомить", "Just notify")
-                    else -> tr("Переподключиться", "Reconnect")
+                    1 -> res.getString(R.string.settings_health_switch)
+                    2 -> res.getString(R.string.settings_health_notify_only)
+                    else -> res.getString(R.string.settings_health_reconnect)
                 }
             }
         ) { onChange(settings.copy(autoSwitch = it == 1, healthIdle = it == 2)) }
@@ -214,8 +216,8 @@ internal fun HealthGroup(settings: Settings, onChange: (Settings) -> Unit) {
                     Item(
                         Glyph.Bell,
                         MaterialShapes.Cookie7Sided,
-                        tr("Уведомлять о сбое", "Notify on failure"),
-                        tr("Показывать уведомление, если сервер не отвечает", "Show a notification when the server stops responding"),
+                        stringResource(R.string.settings_health_notify),
+                        stringResource(R.string.settings_health_notify_summary),
                         settings.healthNotify
                     ) { onChange(settings.copy(healthNotify = !settings.healthNotify)) }
                 )
@@ -230,6 +232,7 @@ private val TIMEOUTS = listOf(2, 3, 4, 5, 6, 8, 10, 12)
 
 @Composable
 internal fun PingGroup(settings: Settings, onChange: (Settings) -> Unit) {
+    val res = LocalResources.current
     var urlDialog by remember { mutableStateOf(false) }
     var ipDialog by remember { mutableStateOf(false) }
     if (ipDialog) {
@@ -249,45 +252,45 @@ internal fun PingGroup(settings: Settings, onChange: (Settings) -> Unit) {
             Item(
                 Glyph.Bolt,
                 MaterialShapes.Circle,
-                tr("Пинг при запуске", "Ping on startup"),
-                tr("Проверять серверы при открытии приложения", "Check servers when the app opens"),
+                stringResource(R.string.settings_ping_on_start),
+                stringResource(R.string.settings_ping_on_start_summary),
                 settings.pingOnStart
             ) { onChange(settings.copy(pingOnStart = !settings.pingOnStart)) },
             Item(
                 Glyph.Ping,
                 MaterialShapes.Clover4Leaf,
-                tr("URL проверки", "Test URL"),
-                settings.pingUrl.ifBlank { tr("generate_204 · по\u00A0умолчанию", "generate_204 · default") }
+                stringResource(R.string.settings_ping_url),
+                settings.pingUrl.ifBlank { stringResource(R.string.settings_ping_url_default) }
             ) { urlDialog = true },
             Item(
                 Glyph.IpCheck,
                 MaterialShapes.Circle,
-                tr("URL определения IP", "IP lookup URL"),
-                settings.ipUrl.ifBlank { tr("ipwho.is · по\u00A0умолчанию", "ipwho.is · default") }
+                stringResource(R.string.settings_ping_ip_url),
+                settings.ipUrl.ifBlank { stringResource(R.string.settings_ping_ip_url_default) }
             ) { ipDialog = true }
         ),
         top = {
             DropdownRow(
                 Glyph.Speed,
-                tr("Способ замера", "Measure method"),
+                stringResource(R.string.settings_ping_method),
                 PingMode.entries,
                 settings.pingMode,
-                { it.title },
-                { it.summary }
+                { res.getString(it.title) },
+                { res.getString(it.summary) }
             ) { onChange(settings.copy(pingMode = it)) }
         }
     )
     StepBlock(
-        tr("Потоков проверки", "Concurrent checks"),
+        stringResource(R.string.settings_ping_parallel),
         PARALLEL,
         PARALLEL.nearest(settings.pingParallel),
         { "$it" }
     ) { onChange(settings.copy(pingParallel = it)) }
     StepBlock(
-        tr("Таймаут", "Timeout"),
+        stringResource(R.string.settings_ping_timeout),
         TIMEOUTS,
         TIMEOUTS.nearest(settings.pingTimeout),
-        { tr("$it с", "$it s") },
+        { res.getString(R.string.settings_health_sec, it) },
         tick = { "$it" }
     ) { onChange(settings.copy(pingTimeout = it)) }
 }

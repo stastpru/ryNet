@@ -41,5 +41,5 @@ object DeepLink {
     private fun decode(s: String): String? = runCatching {
         val t = s.trim().replace('-', '+').replace('_', '/')
         String(Base64.getDecoder().decode(t + "=".repeat((4 - t.length % 4) % 4)))
-    }.getOrNull()?.takeIf { "://" in it }
+    }.getOrNull()?.takeIf { "://" in it || it.trimStart().startsWith("{") || it.trimStart().startsWith("[") }
 }

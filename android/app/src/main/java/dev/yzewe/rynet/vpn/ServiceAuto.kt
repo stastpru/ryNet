@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import dev.yzewe.rynet.vpn.RynetService.AutoWhy
@@ -225,28 +224,28 @@ internal fun RynetService.autoLook(startId: Int) {
 internal fun RynetService.notifyAuto(prev: AutoState, st: AutoState, from: Selection, to: Selection, failed: Boolean) {
     val nm = getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(AUTO) == null) {
-        nm.createNotificationChannel(NotificationChannel(AUTO, tr("Автовыбор", "Auto select"), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(AUTO, getString(R.string.auto_channel), NotificationManager.IMPORTANCE_LOW))
     }
     val c = st.candidates
     val toName = c.firstOrNull { it.selection == to }?.let { listOf(it.flag, it.name).filter(String::isNotBlank).joinToString(" ") } ?: to.profile
-    val toMs = c.firstOrNull { it.selection == to }?.ms?.takeIf { it >= 0 }?.let { tr(" ($it мс)", " ($it ms)") }.orEmpty()
+    val toMs = c.firstOrNull { it.selection == to }?.ms?.takeIf { it >= 0 }?.let { getString(R.string.auto_notif_ms, it) }.orEmpty()
     val fromName = c.firstOrNull { it.selection == from }?.name ?: from.profile
     val fromMs = c.firstOrNull { it.selection == from }?.ms?.takeIf { it >= 0 }
     val (title, text) = when {
         st.mode == NetMode.Whitelist && prev.mode != NetMode.Whitelist ->
-            tr("Похоже, включили белые списки", "Looks like whitelists are on") to
-                tr("Зарубежные сайты не открываются напрямую. Переключился на «$toName»$toMs.", "Foreign sites don't open directly. Switched to \"$toName\"$toMs.")
+            getString(R.string.auto_notif_whitelists_title) to
+                getString(R.string.auto_notif_whitelists_text, toName, toMs)
 
         st.mode == NetMode.Free && prev.mode == NetMode.Whitelist ->
-            tr("Обычный интернет вернулся", "Open internet is back") to
-                tr("Зарубежные сайты снова открываются. Переключился на «$toName»$toMs.", "Foreign sites open again. Switched to \"$toName\"$toMs.")
+            getString(R.string.auto_notif_free_title) to
+                getString(R.string.auto_notif_free_text, toName, toMs)
 
-        failed -> tr("«$fromName» не отвечает", "\"$fromName\" isn't responding") to tr("Переключился на «$toName»$toMs.", "Switched to \"$toName\"$toMs.")
+        failed -> getString(R.string.auto_notif_failed_title, fromName) to getString(R.string.auto_notif_switched, toName, toMs)
 
-        else -> tr("Нашёлся сервер быстрее", "Found a faster server") to
+        else -> getString(R.string.auto_notif_faster_title) to
             (
-                fromMs?.let { tr("«$toName»$toMs против $it мс у «$fromName». Переключился.", "\"$toName\"$toMs vs $it ms on \"$fromName\". Switched.") }
-                    ?: tr("Переключился на «$toName»$toMs.", "Switched to \"$toName\"$toMs.")
+                fromMs?.let { getString(R.string.auto_notif_faster_text, toName, toMs, it, fromName) }
+                    ?: getString(R.string.auto_notif_switched, toName, toMs)
                 )
     }
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -265,8 +264,8 @@ internal fun RynetService.notifyAuto(prev: AutoState, st: AutoState, from: Selec
         .setContentIntent(why)
         .setAutoCancel(true)
         .apply {
-            if (!failed) addAction(Notification.Action.Builder(null, tr("Вернуть", "Undo"), undo).build())
-            addAction(Notification.Action.Builder(null, tr("Почему?", "Why?"), why).build())
+            if (!failed) addAction(Notification.Action.Builder(null, getString(R.string.auto_notif_undo), undo).build())
+            addAction(Notification.Action.Builder(null, getString(R.string.auto_notif_why), why).build())
         }
         .build()
     nm.notify(AUTO_ID, n)

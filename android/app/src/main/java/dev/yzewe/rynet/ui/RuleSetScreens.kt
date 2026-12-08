@@ -73,7 +73,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -84,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.repeatOnLifecycle
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.GeoLists
 import dev.yzewe.rynet.data.ModeRules
@@ -97,8 +101,6 @@ import dev.yzewe.rynet.data.Selection
 import dev.yzewe.rynet.data.Settings
 import dev.yzewe.rynet.data.Subs
 import dev.yzewe.rynet.data.SubscriptionRules
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -118,9 +120,11 @@ internal fun setShape(s: RuleSet) = SET_SHAPES.let { it[s.icon.mod(it.size)] }
 
 internal fun setIcon(i: Int) = SET_ICONS.let { it[i.mod(it.size)] }
 
-internal fun setName(s: RuleSet) = s.name.ifBlank { tr("Набор", "Set") }
+@Composable
+internal fun setName(s: RuleSet) = s.name.ifBlank { stringResource(R.string.rules_set) }
 
-private fun entries(n: Int) = plural(n, "запись", "записи", "записей", "entry", "entries")
+@Composable
+private fun entries(n: Int) = pluralStringResource(R.plurals.rules_entries, n, n)
 
 @Composable
 internal fun SetRow(set: RuleSet, index: Int, count: Int, modifier: Modifier, onClick: () -> Unit) {
@@ -151,6 +155,7 @@ internal fun TailscaleSetSheet(onDismiss: () -> Unit, onSelect: (Selection) -> U
 @Composable
 fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit, onBack: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val res = LocalResources.current
     val setId = rememberSaveable { id ?: RuleSets.newId() }
     var draft by remember { mutableStateOf(RuleSet(setId)) }
     val saved = settings.sets.firstOrNull { it.id == setId }
@@ -169,11 +174,11 @@ fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit,
         }
     }
     PageScaffold(
-        set.name.ifBlank { tr("Новый набор", "New set") },
+        set.name.ifBlank { stringResource(R.string.rules_new_set) },
         onBack = onBack,
         actions = {
-            if (set.size > 0) CircleIconButton(Glyph.Upload, tr("Поделиться", "Share"), { sharing = true }, size = 48.dp, raised = true)
-            if (saved != null) CircleIconButton(Glyph.Delete, tr("Удалить", "Delete"), { deleting = true }, size = 48.dp, raised = true)
+            if (set.size > 0) CircleIconButton(Glyph.Upload, stringResource(R.string.rules_share), { sharing = true }, size = 48.dp, raised = true)
+            if (saved != null) CircleIconButton(Glyph.Delete, stringResource(R.string.rules_delete), { deleting = true }, size = 48.dp, raised = true)
         }
     ) {
         item(key = "look") { LookCard(set) { update(it) } }
@@ -183,15 +188,15 @@ fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit,
                     top = {
                         GroupCard {
                             Column(Modifier.padding(16.dp)) {
-                                Text(tr("Действие", "Action"), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.rules_action), style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(12.dp))
-                                Choice(RuleAction.entries, set.action, { it.title }, { a -> update(set.copy(action = a, server = set.server.takeIf { a == RuleAction.Server })) }, raised = true)
+                                Choice(RuleAction.entries, set.action, { res.getString(it.title) }, { a -> update(set.copy(action = a, server = set.server.takeIf { a == RuleAction.Server })) }, raised = true)
                                 AnimatedVisibility(set.action == RuleAction.Server, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                                     ServerPicker(set.server) { update(set.copy(server = it)) }
                                 }
                                 AnimatedVisibility(set.apps.isNotEmpty() && set.action != RuleAction.Direct && Build.VERSION.SDK_INT < 29) {
                                     Text(
-                                        tr("На этой версии Android для приложений работает только «Напрямую»", "On this Android version, apps can only go \"Direct\""),
+                                        stringResource(R.string.rules_apps_direct_only),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = c.error,
                                         modifier = Modifier.padding(top = 8.dp, start = 4.dp)
@@ -205,33 +210,33 @@ fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit,
             }
         }
         item(key = "domains") {
-            Entries(tr("Сайты", "Sites"), set.domains, Glyph.Globe, tr("Сайт", "Site"), { adding = "domains" }) { v -> update(set.copy(domains = set.domains - v)) }
+            Entries(stringResource(R.string.rules_sites), set.domains, Glyph.Globe, stringResource(R.string.rules_site), { adding = "domains" }) { v -> update(set.copy(domains = set.domains - v)) }
         }
         item(key = "apps") {
-            Header(listOf(tr("Приложения", "Apps"), set.apps.size.takeIf { it > 0 }?.toString()).filterNotNull().joinToString(" · "))
+            Header(listOf(stringResource(R.string.rules_apps), set.apps.size.takeIf { it > 0 }?.toString()).filterNotNull().joinToString(" · "))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 set.apps.forEach { pkg -> AppEntry(pkg, labels[pkg], installed = pkg in labels || apps.isEmpty()) { update(set.copy(apps = set.apps - pkg)) } }
-                AddEntry(tr("Приложение", "App")) { adding = "apps" }
+                AddEntry(stringResource(R.string.rules_app)) { adding = "apps" }
             }
         }
         item(key = "geosite") {
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
-            Entries(tr("Категории", "Categories"), set.geosite, Glyph.List, tr("Категория", "Category"), { adding = "geosite" }, onOpen = { v -> runCatching { uri.openUri(geoLink("geosite", v)) } }) { v -> update(set.copy(geosite = set.geosite - v)) }
+            Entries(stringResource(R.string.rules_categories), set.geosite, Glyph.List, stringResource(R.string.rules_category), { adding = "geosite" }, onOpen = { v -> runCatching { uri.openUri(geoLink("geosite", v)) } }) { v -> update(set.copy(geosite = set.geosite - v)) }
         }
         item(key = "ips") {
-            Entries(tr("Сети", "Networks"), set.ips, Glyph.Route, tr("Сеть", "Network"), { adding = "ips" }) { v -> update(set.copy(ips = set.ips - v)) }
+            Entries(stringResource(R.string.rules_networks), set.ips, Glyph.Route, stringResource(R.string.rules_network), { adding = "ips" }) { v -> update(set.copy(ips = set.ips - v)) }
         }
     }
     when (adding) {
-        "domains" -> EntriesDialog(tr("Сайты", "Sites"), "youtube.com\ndiscord.com", { Rules.domain(it) }, onDismiss = { adding = null }, settings = settings, action = set.action, kind = RuleKind.Domain) {
+        "domains" -> EntriesDialog(stringResource(R.string.rules_sites), "youtube.com\ndiscord.com", { Rules.domain(it) }, onDismiss = { adding = null }, settings = settings, action = set.action, kind = RuleKind.Domain) {
             update(set.copy(domains = (set.domains + it).distinct()))
         }
 
-        "geosite" -> EntriesDialog(tr("Категории geosite", "Geosite categories"), "github\ncategory-ads-all", RuleSets::geosite, onDismiss = { adding = null }) {
+        "geosite" -> EntriesDialog(stringResource(R.string.rules_geosite_categories), "github\ncategory-ads-all", RuleSets::geosite, onDismiss = { adding = null }) {
             update(set.copy(geosite = (set.geosite + it).distinct()))
         }
 
-        "ips" -> EntriesDialog(tr("Сети", "Networks"), "10.0.0.0/8\n2001:db8::/32", { Rules.cidr(it)?.first }, onDismiss = { adding = null }, settings = settings, action = set.action, kind = RuleKind.Ip) {
+        "ips" -> EntriesDialog(stringResource(R.string.rules_networks), "10.0.0.0/8\n2001:db8::/32", { Rules.cidr(it)?.first }, onDismiss = { adding = null }, settings = settings, action = set.action, kind = RuleKind.Ip) {
             update(set.copy(ips = (set.ips + it).distinct()))
         }
 
@@ -240,9 +245,9 @@ fun RuleSetScreen(id: String?, settings: Settings, onChange: (Settings) -> Unit,
     if (sharing) ShareSetSheet(set) { sharing = false }
     if (deleting) {
         DeleteDialog(
-            tr("Удалить набор?", "Delete the set?"),
+            stringResource(R.string.rules_delete_set),
             setName(set),
-            tr("Удалить", "Delete"),
+            stringResource(R.string.rules_delete),
             onConfirm = {
                 onChange(settings.copy(sets = settings.sets.filter { it.id != setId }))
                 onBack()
@@ -269,7 +274,7 @@ private fun LookCard(set: RuleSet, onChange: (RuleSet) -> Unit) {
                             onChange(set.copy(name = name.trim()))
                         },
                         singleLine = true,
-                        label = { Text(tr("Название", "Name")) },
+                        label = { Text(stringResource(R.string.rules_name)) },
                         shape = MaterialTheme.shapes.large,
                         colors = TextFieldDefaults.colors(
                             focusedIndicatorColor = Color.Transparent,
@@ -320,7 +325,7 @@ private fun Picker(n: Int, selected: Int, onPick: (Int) -> Unit, item: @Composab
                 ) {
                     Icon(
                         Glyph.ExpandMore,
-                        contentDescription = tr(if (open) "Свернуть" else "Ещё", if (open) "Less" else "More"),
+                        contentDescription = if (open) stringResource(R.string.rules_less) else stringResource(R.string.rules_more),
                         tint = c.onSurfaceVariant,
                         modifier = Modifier.graphicsLayer { rotationZ = turn }
                     )
@@ -349,7 +354,7 @@ private fun Entries(title: String, items: List<String>, icon: ImageVector, add: 
         val shown = if (all) items else items.take(PREVIEW)
         shown.forEach { v -> Entry(v, icon, onOpen = onOpen?.let { f -> { f(v) } }) { onRemove(v) } }
         if (shown.size < items.size) {
-            Chip(tr("Ещё ${items.size - shown.size}", "${items.size - shown.size} more"), Modifier.clickable { all = true }, container = MaterialTheme.colorScheme.secondaryContainer)
+            Chip(stringResource(R.string.rules_more_count, items.size - shown.size), Modifier.clickable { all = true }, container = MaterialTheme.colorScheme.secondaryContainer)
         }
         AddEntry(add, onAdd)
     }
@@ -404,7 +409,7 @@ private fun Entry(text: String, icon: ImageVector?, leading: (@Composable () -> 
             Spacer(Modifier.width(4.dp))
             Icon(
                 Glyph.Close,
-                tr("Убрать", "Remove"),
+                stringResource(R.string.rules_remove),
                 tint = c.onSurfaceVariant,
                 modifier = Modifier.size(18.dp).then(
                     if (onOpen != null) {
@@ -466,9 +471,9 @@ internal fun coverWarnings(settings: Settings, action: RuleAction, kind: RuleKin
             emptyList()
         } else {
             withContext(Dispatchers.IO) {
-                val sources = RuleCover.sources(settings, smart, ModeRules.subscription(sub))
+                val sources = RuleCover.sources(ctx, settings, smart, ModeRules.subscription(sub))
                 val geo = GeoLists.lookup(ctx)
-                values.mapNotNull { v -> RuleCover.find(kind, v, sources, geo)?.let { RuleCover.message(v, action, it) } }.take(3)
+                values.mapNotNull { v -> RuleCover.find(kind, v, sources, geo)?.let { RuleCover.message(ctx, v, action, it) } }.take(3)
             }
         }
     }
@@ -522,10 +527,10 @@ private fun EntriesDialog(
                 onDismiss()
             }, enabled = ok) {
                 val n = if (good.size > 1) " · ${good.size}" else ""
-                Text(if (warnings.isNotEmpty()) tr("Всё равно добавить$n", "Add anyway$n") else tr("Добавить$n", "Add$n"))
+                Text(if (warnings.isNotEmpty()) stringResource(R.string.rules_add_anyway, n) else stringResource(R.string.rules_add_n, n))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) } }
     )
 }
 
@@ -539,7 +544,7 @@ private fun AppsSheet(apps: List<App>, initial: List<String>, onDismiss: () -> U
     val q = query.trim()
     val found = remember(q, apps, system, picked) { apps.filter { (system || !it.system || it.pkg in picked) && (q.isEmpty() || it.label.contains(q, true) || it.pkg.contains(q, true)) } }
     AppSheet(
-        title = tr("Приложения", "Apps"),
+        title = stringResource(R.string.rules_apps),
         onDismiss = onDismiss,
         fillMaxHeight = searching,
         animateHeight = true,
@@ -547,7 +552,7 @@ private fun AppsSheet(apps: List<App>, initial: List<String>, onDismiss: () -> U
         footer = {
             Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                 PillButton(
-                    if (picked.isNotEmpty()) tr("Готово · ${picked.size}", "Done · ${picked.size}") else tr("Готово", "Done"),
+                    if (picked.isNotEmpty()) stringResource(R.string.rules_done_n, picked.size) else stringResource(R.string.rules_done),
                     {
                         onDone(picked)
                         onDismiss()
@@ -566,13 +571,13 @@ private fun AppsSheet(apps: List<App>, initial: List<String>, onDismiss: () -> U
             TextField(
                 query,
                 { query = it },
-                placeholder = { Text(tr("Поиск", "Search")) },
+                placeholder = { Text(stringResource(R.string.rules_search)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
                 colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.remoteField(MaterialTheme.shapes.large)
             )
-            Row(Modifier.padding(top = 8.dp)) { ToggleChip(tr("Системные", "System"), system) { system = !system } }
+            Row(Modifier.padding(top = 8.dp)) { ToggleChip(stringResource(R.string.rules_system), system) { system = !system } }
             LazyColumn(Modifier.padding(top = 8.dp).then(if (searching) Modifier.weight(1f) else Modifier.heightIn(max = 420.dp))) {
                 itemsIndexed(found, key = { _, a -> a.pkg }) { i, app ->
                     val prev = found.getOrNull(i - 1)?.pkg in picked
@@ -593,10 +598,10 @@ private fun Counts(set: RuleSet) {
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (set.domains.isNotEmpty()) Chip(plural(set.domains.size, "сайт", "сайта", "сайтов", "site"), icon = Glyph.Globe)
-        if (set.apps.isNotEmpty()) Chip(plural(set.apps.size, "приложение", "приложения", "приложений", "app"), icon = Glyph.Apps)
-        if (set.geosite.isNotEmpty()) Chip(plural(set.geosite.size, "категория", "категории", "категорий", "category", "categories"), icon = Glyph.List)
-        if (set.ips.isNotEmpty()) Chip(plural(set.ips.size, "сеть", "сети", "сетей", "network"), icon = Glyph.Route)
+        if (set.domains.isNotEmpty()) Chip(pluralStringResource(R.plurals.rules_sites_n, set.domains.size, set.domains.size), icon = Glyph.Globe)
+        if (set.apps.isNotEmpty()) Chip(pluralStringResource(R.plurals.rules_apps_n, set.apps.size, set.apps.size), icon = Glyph.Apps)
+        if (set.geosite.isNotEmpty()) Chip(pluralStringResource(R.plurals.rules_categories_n, set.geosite.size, set.geosite.size), icon = Glyph.List)
+        if (set.ips.isNotEmpty()) Chip(pluralStringResource(R.plurals.rules_networks_n, set.ips.size, set.ips.size), icon = Glyph.Route)
     }
 }
 
@@ -605,7 +610,8 @@ internal fun ShareSetSheet(set: RuleSet, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val link = remember(set) { RuleSets.link(set) }
-    AppSheet(title = setName(set), onDismiss = onDismiss) {
+    val name = setName(set)
+    AppSheet(title = name, onDismiss = onDismiss) {
         Column(
             Modifier.padding(horizontal = 24.dp).padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -628,7 +634,7 @@ internal fun ShareSetSheet(set: RuleSet, onDismiss: () -> Unit) {
                 QrCode(parts[frame], Modifier.fillMaxWidth(0.8f), stream = true)
                 LinearWavyProgressIndicator(progress = { (frame + 1f) / parts.size }, modifier = Modifier.fillMaxWidth(0.8f))
                 Text(
-                    tr("Часть ${frame + 1} из ${parts.size}", "Part ${frame + 1} of ${parts.size}"),
+                    stringResource(R.string.rules_part, frame + 1, parts.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -636,7 +642,7 @@ internal fun ShareSetSheet(set: RuleSet, onDismiss: () -> Unit) {
             Counts(set)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(
-                    tr("Скопировать", "Copy"),
+                    stringResource(R.string.rules_copy),
                     { clipboard.setText(AnnotatedString(link)) },
                     Modifier.weight(1f),
                     accent = false,
@@ -645,18 +651,18 @@ internal fun ShareSetSheet(set: RuleSet, onDismiss: () -> Unit) {
                     leading = { Icon(Glyph.Copy, null, modifier = Modifier.size(20.dp)) }
                 )
                 PillButton(
-                    tr("Поделиться", "Share"),
+                    stringResource(R.string.rules_share),
                     {
                         val send = if (link.length <= TEXT_MAX) {
                             Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
                         } else {
                             val dir = java.io.File(ctx.cacheDir, "export").apply { mkdirs() }
-                            val file = java.io.File(dir, "${setName(set).replace(Regex("[^\\p{L}\\p{N} _-]"), "").ifBlank { "set" }}.rynet.txt").apply { writeText(link) }
+                            val file = java.io.File(dir, "${name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").ifBlank { "set" }}.rynet.txt").apply { writeText(link) }
                             Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file))
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        runCatching { ctx.startActivity(Intent.createChooser(send, setName(set))) }
+                        runCatching { ctx.startActivity(Intent.createChooser(send, name)) }
                     },
                     Modifier.weight(1f),
                     padding = 12.dp,
@@ -677,14 +683,15 @@ internal fun ImportSetSheet(set: RuleSet, apps: List<App>, onDismiss: () -> Unit
     var action by rememberSaveable { mutableStateOf(set.action) }
     var server by remember { mutableStateOf(set.server) }
     val labels = remember(apps) { apps.associate { it.pkg to it.label } }
+    val res = LocalResources.current
     AppSheet(
-        title = tr("Набор по ссылке", "Set from a link"),
+        title = stringResource(R.string.rules_set_from_link),
         onDismiss = onDismiss,
         footer = {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(tr("Отмена", "Cancel"), onDismiss, Modifier.weight(1f), accent = false)
+                PillButton(stringResource(R.string.rules_cancel), onDismiss, Modifier.weight(1f), accent = false)
                 PillButton(
-                    tr("Добавить", "Add"),
+                    stringResource(R.string.rules_add),
                     {
                         onAdd(set.copy(action = action, server = server.takeIf { action == RuleAction.Server }))
                         onDismiss()
@@ -703,21 +710,21 @@ internal fun ImportSetSheet(set: RuleSet, apps: List<App>, onDismiss: () -> Unit
             }
             Spacer(Modifier.height(16.dp))
             Counts(set)
-            Preview(tr("Сайты", "Sites"), set.domains)
+            Preview(stringResource(R.string.rules_sites), set.domains)
             if (set.apps.isNotEmpty()) {
-                Header(tr("Приложения", "Apps"))
+                Header(stringResource(R.string.rules_apps))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     set.apps.take(IMPORT_PREVIEW).forEach { pkg ->
                         val have = pkg in labels
                         Entry(labels[pkg] ?: pkg, null, leading = { AppIcon(pkg, 20) }, faded = !have)
                     }
-                    if (set.apps.size > IMPORT_PREVIEW) Chip(tr("Ещё ${set.apps.size - IMPORT_PREVIEW}", "${set.apps.size - IMPORT_PREVIEW} more"))
+                    if (set.apps.size > IMPORT_PREVIEW) Chip(stringResource(R.string.rules_more_count, set.apps.size - IMPORT_PREVIEW))
                 }
             }
-            Preview(tr("Категории", "Categories"), set.geosite, geo = true)
-            Preview(tr("Сети", "Networks"), set.ips)
-            Header(tr("Действие", "Action"))
-            Choice(RuleAction.entries, action, { it.title }, { action = it })
+            Preview(stringResource(R.string.rules_categories), set.geosite, geo = true)
+            Preview(stringResource(R.string.rules_networks), set.ips)
+            Header(stringResource(R.string.rules_action))
+            Choice(RuleAction.entries, action, { res.getString(it.title) }, { action = it })
             AnimatedVisibility(action == RuleAction.Server, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 ServerPicker(server) { server = it }
             }
@@ -734,7 +741,7 @@ private fun Preview(title: String, items: List<String>, geo: Boolean = false) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.take(IMPORT_PREVIEW).forEach { v -> Entry(v, null, onOpen = if (geo) ({ runCatching { uri.openUri(geoLink("geosite", v)) } }) else null) }
-        if (items.size > IMPORT_PREVIEW) Chip(tr("Ещё ${items.size - IMPORT_PREVIEW}", "${items.size - IMPORT_PREVIEW} more"))
+        if (items.size > IMPORT_PREVIEW) Chip(stringResource(R.string.rules_more_count, items.size - IMPORT_PREVIEW))
     }
 }
 
@@ -763,7 +770,7 @@ internal fun SetLinkDialog(initial: String, onDismiss: () -> Unit, onResult: (Ru
                 scan = false
             },
             onDismiss = { scan = false },
-            title = tr("QR-код набора", "Set QR code"),
+            title = stringResource(R.string.rules_set_qr),
             keep = { t ->
                 if (!RuleSets.isPart(t)) return@QrScanDialog false
                 val whole = parts.add(t)
@@ -774,13 +781,13 @@ internal fun SetLinkDialog(initial: String, onDismiss: () -> Unit, onResult: (Ru
                 }
                 true
             },
-            progress = if (got > 0) tr("Собрано $got из ${parts.total}", "Got $got of ${parts.total}") else null
+            progress = if (got > 0) stringResource(R.string.rules_got, got, parts.total) else null
         )
         return
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Набор по ссылке", "Set from a link")) },
+        title = { Text(stringResource(R.string.rules_set_from_link)) },
         text = {
             OutlinedTextField(
                 text,
@@ -790,7 +797,7 @@ internal fun SetLinkDialog(initial: String, onDismiss: () -> Unit, onResult: (Ru
                 maxLines = 4,
                 shape = MaterialTheme.shapes.large,
                 trailingIcon = {
-                    androidx.compose.material3.IconButton(onClick = { scan = true }) { Icon(Glyph.QrScan, tr("Сканировать QR", "Scan QR")) }
+                    androidx.compose.material3.IconButton(onClick = { scan = true }) { Icon(Glyph.QrScan, stringResource(R.string.rules_scan_qr)) }
                 },
                 modifier = Modifier.fillMaxWidth().remoteField(MaterialTheme.shapes.large)
             )
@@ -801,12 +808,12 @@ internal fun SetLinkDialog(initial: String, onDismiss: () -> Unit, onResult: (Ru
                     onDismiss()
                     onResult(it)
                 }
-            }, enabled = set != null) { Text(tr("Открыть", "Open")) }
+            }, enabled = set != null) { Text(stringResource(R.string.rules_open)) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { file.launch(arrayOf("text/*", "application/octet-stream")) }) { Text(tr("Из файла", "From file")) }
-                TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) }
+                TextButton(onClick = { file.launch(arrayOf("text/*", "application/octet-stream")) }) { Text(stringResource(R.string.rules_from_file)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
             }
         }
     )

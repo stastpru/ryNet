@@ -1,6 +1,7 @@
 package dev.yzewe.rynet.data
 
-import dev.yzewe.rynet.tr
+import android.content.Context
+import dev.yzewe.rynet.R
 import java.math.BigInteger
 import java.net.InetAddress
 
@@ -63,32 +64,26 @@ object RuleCover {
     }
 
     private fun does(a: RuleAction) = when (a) {
-        RuleAction.Direct -> tr("идёт напрямую", "goes direct")
-        RuleAction.Proxy -> tr("идёт через VPN", "goes through the VPN")
-        RuleAction.Block -> tr("блокируется", "is blocked")
-        RuleAction.Server -> tr("идёт через сервер", "goes through a server")
+        RuleAction.Direct -> R.string.rules_cover_does_direct
+        RuleAction.Proxy -> R.string.rules_cover_does_proxy
+        RuleAction.Block -> R.string.rules_cover_does_block
+        RuleAction.Server -> R.string.rules_cover_does_server
     }
 
-    fun message(what: String, action: RuleAction, src: CoverSource): String {
+    fun message(ctx: Context, what: String, action: RuleAction, src: CoverSource): String {
         val rule = "${src.entry.text} (${src.origin})"
         val now = src.entry.action
         return when {
-            now == action -> tr("$what уже ${does(action)} по правилу $rule", "$what already ${does(action)} by the rule $rule")
+            now == action -> ctx.getString(R.string.rules_cover_already, what, ctx.getString(does(action)), rule)
 
-            src.user -> tr(
-                "Конфликт: $what ${does(now)} по правилу $rule, оно сработает раньше нового",
-                "Conflict: $what ${does(now)} by the rule $rule, which is applied before the new one"
-            )
+            src.user -> ctx.getString(R.string.rules_cover_conflict, what, ctx.getString(does(now)), rule)
 
-            else -> tr(
-                "$what ${does(now)} по правилу $rule, но новое правило сработает раньше",
-                "$what ${does(now)} by the rule $rule, but the new rule is applied first"
-            )
+            else -> ctx.getString(R.string.rules_cover_first, what, ctx.getString(does(now)), rule)
         }
     }
 
-    fun sources(settings: Settings, mode: List<ModeEntry>, subscription: List<ModeEntry>): List<CoverSource> {
-        val mine = tr("ваши правила", "your rules")
+    fun sources(ctx: Context, settings: Settings, mode: List<ModeEntry>, subscription: List<ModeEntry>): List<CoverSource> {
+        val mine = ctx.getString(R.string.rules_cover_yours)
         val out = mutableListOf<CoverSource>()
         for (r in settings.rules) {
             val k = when (r.kind) {
@@ -99,18 +94,18 @@ object RuleCover {
             out += CoverSource(ModeEntry(k, r.value, r.action), mine, user = true)
         }
         for (s in settings.sets.filter { it.enabled }) {
-            val name = s.name.ifBlank { tr("Набор", "Set") }
-            val o = tr("набор «$name»", "set \"$name\"")
+            val name = s.name.ifBlank { ctx.getString(R.string.rules_set) }
+            val o = ctx.getString(R.string.rules_cover_set, name)
             s.domains.forEach { out += CoverSource(ModeEntry(ModeEntry.Kind.Suffix, it, s.action), o, true) }
             s.ips.forEach { out += CoverSource(ModeEntry(ModeEntry.Kind.Cidr, it, s.action), o, true) }
             s.geosite.forEach { out += CoverSource(ModeEntry(ModeEntry.Kind.GeoSite, it, s.action), o, true) }
             s.apps.forEach { out += CoverSource(ModeEntry(ModeEntry.Kind.App, it, s.action), o, true) }
         }
         when (settings.routing) {
-            RoutingMode.Smart -> mode.forEach { out += CoverSource(it, tr("режим Умный", "Smart mode")) }
+            RoutingMode.Smart -> mode.forEach { out += CoverSource(it, ctx.getString(R.string.rules_cover_smart)) }
 
             RoutingMode.Subscription -> if (out.isEmpty() && settings.userRules.isBlank()) {
-                subscription.forEach { out += CoverSource(it, tr("режим «Из подписки»", "\"From subscription\" mode")) }
+                subscription.forEach { out += CoverSource(it, ctx.getString(R.string.rules_cover_subscription)) }
             }
 
             else -> {}

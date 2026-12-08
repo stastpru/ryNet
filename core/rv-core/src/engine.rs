@@ -1635,6 +1635,9 @@ impl Engine {
             let sent = r.up + n as u64;
             bytes = (sent, r.down);
             ends = (r.eof, r.quiet, r.gap);
+            if r.cut {
+                return Err(io::Error::new(io::ErrorKind::ConnectionAborted, crate::pipe::NETWORK_CHANGED).into());
+            }
             let side = match r.error_side {
                 Some(crate::pipe::Side::Local) => "app",
                 Some(crate::pipe::Side::Remote) if is_direct && !fell_back.get() => "site",
@@ -3038,6 +3041,7 @@ mod tests {
             eof,
             quiet: Duration::ZERO,
             gap: Duration::ZERO,
+            cut: false,
         };
         let fast = Duration::from_millis(5);
         assert!(empty_close(&r(0, Some(Side::Remote), None, false), 64, fast), "hy2: поток закрыт, ни байта");
@@ -3061,6 +3065,7 @@ mod tests {
             eof,
             quiet: Duration::ZERO,
             gap: Duration::ZERO,
+            cut: false,
         };
         let long = Duration::from_secs(25);
         assert!(direct_silent(&r(0, Some(Side::Local), None, false), 517, long), "приложение сдалось без ответа");
@@ -3102,6 +3107,7 @@ mod tests {
             eof,
             quiet: Duration::ZERO,
             gap: Duration::ZERO,
+            cut: false,
         };
         assert!(server_refused(&relayed(None, Some(Side::Remote), "vless: no response header")));
         assert!(!server_refused(&relayed(Some(Side::Local), Some(Side::Remote), "vless: no response header")), "приложение закрыло первым");
@@ -4699,7 +4705,7 @@ mod tests {
     fn stall_is_an_app_giving_up_on_a_silent_proxied_connection() {
         use crate::pipe::{Relayed, Side};
         let r =
-            |down, eof, error_side, idle, quiet| Relayed { up: 68, down, idle, error: None, error_side, eof, quiet, gap: Duration::ZERO };
+            |down, eof, error_side, idle, quiet| Relayed { up: 68, down, idle, error: None, error_side, eof, quiet, gap: Duration::ZERO, cut: false };
         let long = Duration::from_millis(10_240);
         assert!(stall(&r(0, None, Some(Side::Local), false, long), 68), "qBittorrent: сброс через 10 с тишины");
         assert!(stall(&r(0, Some(Side::Local), None, false, long), 68));

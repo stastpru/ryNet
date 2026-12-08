@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,7 +75,7 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
-import dev.yzewe.rynet.tr
+import dev.yzewe.rynet.R
 import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -82,7 +83,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 fun QrScanDialog(
     onResult: (String) -> Unit,
     onDismiss: () -> Unit,
-    title: String = tr("QR-код подписки", "Subscription QR code"),
+    title: String = stringResource(R.string.settings_qr_title),
     keep: (String) -> Boolean = { false },
     progress: String? = null
 ) {
@@ -98,7 +99,7 @@ fun QrScanDialog(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             val text = QrDecode.fromImage(ctx, uri)
-            if (text != null) onResult(text) else note = tr("На картинке не нашёлся QR-код", "No QR code found in the image")
+            if (text != null) onResult(text) else note = ctx.getString(R.string.settings_qr_not_found)
         }
     }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -124,12 +125,12 @@ fun QrScanDialog(
                         shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.5f), contentColor = Color.White),
                         modifier = Modifier.size(48.dp)
-                    ) { Icon(Glyph.Close, tr("Закрыть", "Close")) }
+                    ) { Icon(Glyph.Close, stringResource(R.string.settings_qr_close)) }
                     Spacer(Modifier.width(12.dp))
                     Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge)
                 }
                 Spacer(Modifier.weight(1f))
-                val msg = progress ?: note ?: if (!granted && asked) tr("Нет доступа к камере — можно выбрать фото с QR-кодом", "No camera access — you can pick a photo with a QR code") else null
+                val msg = progress ?: note ?: if (!granted && asked) stringResource(R.string.settings_qr_no_camera_access) else null
                 msg?.let {
                     Text(
                         it,
@@ -147,7 +148,7 @@ fun QrScanDialog(
                 ) {
                     Icon(Glyph.Wallpaper, null, Modifier.size(ButtonDefaults.MediumIconSize))
                     Spacer(Modifier.width(8.dp))
-                    Text(tr("Из фото", "From photo"), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.settings_qr_from_photo), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -206,7 +207,7 @@ private class CameraScanner(private val ctx: Context, private val onResult: (Str
         val cam = id
         val sz = size
         if (cam == null || sz == null) {
-            onError(tr("Камера недоступна — можно выбрать фото с QR-кодом", "Camera unavailable — you can pick a photo with a QR code"))
+            onError(ctx.getString(R.string.settings_qr_camera_unavailable))
             return
         }
         holder.setFixedSize(sz.width, sz.height)
@@ -247,7 +248,7 @@ private class CameraScanner(private val ctx: Context, private val onResult: (Str
                                     }.build()
                                     runCatching { s.setRepeatingRequest(req, null, bg) }
                                 }
-                                override fun onConfigureFailed(s: CameraCaptureSession) = main.post { onError(tr("Камера не запустилась", "Camera failed to start")) }.let { }
+                                override fun onConfigureFailed(s: CameraCaptureSession) = main.post { onError(ctx.getString(R.string.settings_qr_camera_failed)) }.let { }
                             },
                             bg
                         )
@@ -255,12 +256,12 @@ private class CameraScanner(private val ctx: Context, private val onResult: (Str
                     override fun onDisconnected(d: CameraDevice) = d.close()
                     override fun onError(d: CameraDevice, e: Int) {
                         d.close()
-                        main.post { onError(tr("Камера занята или недоступна", "Camera is busy or unavailable")) }
+                        main.post { onError(ctx.getString(R.string.settings_qr_camera_busy)) }
                     }
                 },
                 bg
             )
-        }.onFailure { onError(tr("Камера недоступна: ${it.message.orEmpty()}", "Camera unavailable: ${it.message.orEmpty()}")) }
+        }.onFailure { onError(ctx.getString(R.string.settings_qr_camera_error, it.message.orEmpty())) }
     }
 
     fun close() {

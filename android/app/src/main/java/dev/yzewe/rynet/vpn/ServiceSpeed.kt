@@ -58,7 +58,6 @@ import dev.yzewe.rynet.data.Tune
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.WhitelistMode
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.ui.HomeActivity
 import dev.yzewe.rynet.ui.Seed
 import java.net.Inet4Address
@@ -77,8 +76,8 @@ internal fun RynetService.speedtest(sel: Selection, startId: Int) {
         val samples = ArrayList<Double>()
         var shownAt = 0L
         try {
-            val config = Subs.body(this, sel.sub) ?: error(tr("Нет подписки", "No subscription"))
-            val profile = Subscription.parse(config).byRemarks(sel.profile) ?: error(tr("Нет сервера «${sel.profile}»", "No server \"${sel.profile}\""))
+            val config = Subs.body(this, sel.sub) ?: error(getString(R.string.vpn_no_subscription))
+            val profile = Subscription.parse(config).byRemarks(sel.profile) ?: error(getString(R.string.vpn_no_server_named, sel.profile))
             val settings = Settings.load(this)
             if (synchronized(lock) { tun != null || handle != 0L }) {
                 val hosts = profile.hosts + (Tune.entry(this, settings, sel)?.hosts ?: emptyList())
@@ -146,7 +145,7 @@ internal fun RynetService.speedtest(sel: Selection, startId: Int) {
                 upload = result.upload
             )
         } catch (e: Throwable) {
-            run = if (speedCancel) SpeedRun() else run.copy(phase = SpeedRun.Phase.Error, error = e.message?.ifBlank { null } ?: tr("Не получилось", "Something went wrong"))
+            run = if (speedCancel) SpeedRun() else run.copy(phase = SpeedRun.Phase.Error, error = e.message?.ifBlank { null } ?: getString(R.string.vpn_failed))
         }
         SpeedTest.publish(this, run)
         speeding = false

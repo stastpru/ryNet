@@ -37,19 +37,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.GeoLists
 import dev.yzewe.rynet.data.ModeEntry
 import dev.yzewe.rynet.data.ModeRules
 import dev.yzewe.rynet.data.RuleAction
 import dev.yzewe.rynet.data.SubscriptionRules
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private fun entries(n: Int) = plural(n, "запись", "записи", "записей", "entry", "entries")
+@Composable
+private fun entries(n: Int) = pluralStringResource(R.plurals.rules_entries, n, n)
 
 @Composable
 internal fun ModeSetRow(title: String, summary: String, index: Int, count: Int, active: Boolean, onClick: () -> Unit) {
@@ -64,13 +66,13 @@ internal fun ModeSetRow(title: String, summary: String, index: Int, count: Int, 
         summary = summary,
         modifier = Modifier.padding(bottom = if (index < count - 1) Segments.Gap else 0.dp),
         faded = !active
-    ) { Icon(Glyph.Pin, tr("Закреплено", "Pinned"), tint = c.onSurfaceVariant) }
+    ) { Icon(Glyph.Pin, stringResource(R.string.rules_pinned_cd), tint = c.onSurfaceVariant) }
 }
 
 @Composable
 internal fun SubscriptionSetRow(rules: SubscriptionView, active: Boolean, index: Int = 0, count: Int = 1, onClick: () -> Unit) = ModeSetRow(
-    rules.name.ifBlank { tr("Правила подписки", "Subscription rules") },
-    if (rules.entries.isEmpty()) tr("В подписке нет своих правил", "The subscription has no rules of its own") else tr("Режим Подписка · ", "Subscription mode · ") + entries(rules.entries.size),
+    rules.name.ifBlank { stringResource(R.string.rules_subscription_rules) },
+    if (rules.entries.isEmpty()) stringResource(R.string.rules_subscription_empty) else stringResource(R.string.rules_subscription_mode, entries(rules.entries.size)),
     index,
     count,
     active,
@@ -79,7 +81,7 @@ internal fun SubscriptionSetRow(rules: SubscriptionView, active: Boolean, index:
 
 @Composable
 internal fun SubscriptionRulesSheet(rules: SubscriptionRules, onDismiss: () -> Unit) {
-    ModeRulesSheet(rules.name.ifBlank { tr("Правила подписки", "Subscription rules") }, ModeRules.subscription(rules), rules.rest, onDismiss)
+    ModeRulesSheet(rules.name.ifBlank { stringResource(R.string.rules_subscription_rules) }, ModeRules.subscription(rules), rules.rest, onDismiss)
 }
 
 @Composable
@@ -88,19 +90,19 @@ internal fun ModeRulesSheet(title: String, rules: List<ModeEntry>, rest: RuleAct
     AppSheet(title, onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                tr("Встроенный набор, изменить нельзя", "Built-in set, can't be changed"),
+                stringResource(R.string.rules_builtin),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             listOf(RuleAction.Block, RuleAction.Proxy, RuleAction.Direct).forEach { action ->
                 val own = rules.filter { it.action == action }
                 if (own.isEmpty()) return@forEach
-                Header(action.title)
+                Header(stringResource(action.title))
                 SECTIONS.forEach { (name, kinds) ->
                     val items = own.filter { it.kind in kinds }
                     if (items.isNotEmpty()) {
                         Text(
-                            "${name()} · ${items.size}",
+                            "${stringResource(name)} · ${items.size}",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 4.dp, top = 4.dp)
@@ -120,7 +122,7 @@ internal fun ModeRulesSheet(title: String, rules: List<ModeEntry>, rest: RuleAct
                                     Modifier.fillMaxWidth().clip(Segments.shape(n - 1, n)).background(MaterialTheme.colorScheme.card)
                                         .clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 14.dp)
                                 ) {
-                                    Text(tr("Показать все (${items.size})", "Show all (${items.size})"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.rules_show_all, items.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -128,7 +130,7 @@ internal fun ModeRulesSheet(title: String, rules: List<ModeEntry>, rest: RuleAct
                 }
             }
             if (rest != null) {
-                Header(tr("Остальное", "Everything else"))
+                Header(stringResource(R.string.rules_everything_else))
                 ActionTag(rest)
             }
             Spacer(Modifier.height(16.dp))
@@ -136,12 +138,12 @@ internal fun ModeRulesSheet(title: String, rules: List<ModeEntry>, rest: RuleAct
     }
 }
 
-private val SECTIONS: List<Pair<() -> String, Set<ModeEntry.Kind>>> = listOf(
-    { tr("Сайты", "Sites") } to setOf(ModeEntry.Kind.Suffix, ModeEntry.Kind.Full, ModeEntry.Kind.Keyword, ModeEntry.Kind.Regex),
-    { tr("Категории сайтов", "Site categories") } to setOf(ModeEntry.Kind.GeoSite),
-    { tr("Сети", "Networks") } to setOf(ModeEntry.Kind.Cidr, ModeEntry.Kind.GeoIp),
-    { tr("Приложения", "Apps") } to setOf(ModeEntry.Kind.App),
-    { tr("Протоколы", "Protocols") } to setOf(ModeEntry.Kind.Protocol)
+private val SECTIONS: List<Pair<Int, Set<ModeEntry.Kind>>> = listOf(
+    R.string.rules_sites to setOf(ModeEntry.Kind.Suffix, ModeEntry.Kind.Full, ModeEntry.Kind.Keyword, ModeEntry.Kind.Regex),
+    R.string.rules_site_categories to setOf(ModeEntry.Kind.GeoSite),
+    R.string.rules_networks to setOf(ModeEntry.Kind.Cidr, ModeEntry.Kind.GeoIp),
+    R.string.rules_apps to setOf(ModeEntry.Kind.App),
+    R.string.rules_protocols to setOf(ModeEntry.Kind.Protocol)
 )
 
 @Composable
@@ -167,7 +169,7 @@ private fun EntryRow(e: ModeEntry, shape: androidx.compose.ui.graphics.Shape, no
             Text(
                 when (count) {
                     null -> ""
-                    -1 -> tr("не загружен", "not loaded")
+                    -1 -> stringResource(R.string.rules_not_loaded)
                     else -> entries(count!!)
                 },
                 style = MaterialTheme.typography.labelLarge,

@@ -25,11 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Backup
 import dev.yzewe.rynet.data.Settings
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,7 +58,7 @@ fun BackupSection(onImported: (Settings) -> Unit) {
                     ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
                 }
             }
-            note = r.fold({ tr("Настройки сохранены", "Settings saved") }, { tr("Не удалось сохранить: ${it.message}", "Couldn't save: ${it.message}") })
+            note = r.fold({ ctx.getString(R.string.settings_backup_saved) }, { ctx.getString(R.string.settings_backup_save_failed, it.message) })
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -72,7 +73,7 @@ fun BackupSection(onImported: (Settings) -> Unit) {
                             val n = s.read(buf)
                             if (n < 0) break
                             out.write(buf, 0, n)
-                            require(out.size() <= MAX_FILE) { tr("Файл слишком большой", "File is too large") }
+                            require(out.size() <= MAX_FILE) { ctx.getString(R.string.settings_backup_file_too_large) }
                         }
                         out.toByteArray()
                     }
@@ -82,17 +83,17 @@ fun BackupSection(onImported: (Settings) -> Unit) {
             r.onSuccess {
                 snapshot = it
                 note = null
-            }.onFailure { note = it.message ?: tr("Не удалось прочитать файл", "Couldn't read the file") }
+            }.onFailure { note = (it as? Backup.Invalid)?.let { e -> ctx.getString(e.reason) } ?: it.message ?: ctx.getString(R.string.settings_backup_read_failed) }
         }
     }
 
-    Header(tr("Резервная копия", "Backup"))
+    Header(stringResource(R.string.settings_backup))
     Group(
         listOf(
-            Item(Glyph.Upload, MaterialShapes.Cookie9Sided, tr("Экспорт настроек", "Export settings"), tr("Сохранить настройки в файл", "Save settings to a file"), action = true) {
+            Item(Glyph.Upload, MaterialShapes.Cookie9Sided, stringResource(R.string.settings_backup_export), stringResource(R.string.settings_backup_export_summary), action = true) {
                 scope.launch { exportChoice = withContext(Dispatchers.IO) { Backup.available(ctx) } }
             },
-            Item(Glyph.Download, MaterialShapes.Cookie6Sided, tr("Импорт настроек", "Import settings"), tr("Восстановить настройки из файла", "Restore settings from a file"), action = true) {
+            Item(Glyph.Download, MaterialShapes.Cookie6Sided, stringResource(R.string.settings_backup_import), stringResource(R.string.settings_backup_import_summary), action = true) {
                 open.launch(arrayOf("*/*"))
             }
         )
@@ -102,23 +103,23 @@ fun BackupSection(onImported: (Settings) -> Unit) {
     }
 
     exportChoice?.let { choice ->
-        PartsSheet(tr("Экспорт настроек", "Export settings"), choice, tr("Сохранить", "Save"), onConfirm = { parts ->
+        PartsSheet(stringResource(R.string.settings_backup_export), choice, stringResource(R.string.settings_save), onConfirm = { parts ->
             exportParts = parts
             save.launch(Backup.fileName())
         }, onDismiss = { exportChoice = null })
     }
     snapshot?.let { snap ->
         PartsSheet(
-            tr("Импорт настроек", "Import settings"),
-            snap.parts.keys.associateWith { snap.summary(it) },
-            tr("Применить", "Apply"),
+            stringResource(R.string.settings_backup_import),
+            snap.parts.keys.associateWith { snap.summary(ctx, it) },
+            stringResource(R.string.settings_apply),
             onConfirm = { parts ->
                 scope.launch {
                     val r = withContext(Dispatchers.IO) { runCatching { Backup.apply(ctx, snap, parts) } }
                     r.onSuccess { (_, new) ->
                         onImported(new)
-                        note = tr("Настройки применены", "Settings applied")
-                    }.onFailure { note = tr("Не удалось применить: ${it.message}", "Couldn't apply: ${it.message}") }
+                        note = ctx.getString(R.string.settings_backup_applied)
+                    }.onFailure { note = ctx.getString(R.string.settings_backup_apply_failed, it.message) }
                 }
             },
             onDismiss = { snapshot = null }
@@ -168,7 +169,7 @@ private fun PartsSheet(
                     Checkbox(checked = on, onCheckedChange = null)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(p.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(p.title), style = MaterialTheme.typography.bodyLarge)
                         summary?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }

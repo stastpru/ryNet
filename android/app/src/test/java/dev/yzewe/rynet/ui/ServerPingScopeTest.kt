@@ -5,10 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.data.Group
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.ServerSort
-import dev.yzewe.rynet.tr
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +41,7 @@ class ServerPingScopeTest {
             }
         }
         rule.mainClock.advanceTimeBy(1600)
-        val ping = rule.onNodeWithContentDescription(tr("Проверить пинг", "Check ping"))
+        val ping = rule.onNodeWithContentDescription(ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.servers_check_ping))
         ping.performClick()
         rule.runOnIdle {
             assertEquals(listOf("de"), calls.last())

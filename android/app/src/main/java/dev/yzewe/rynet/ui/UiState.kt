@@ -79,8 +79,6 @@ import dev.yzewe.rynet.data.TvLink
 import dev.yzewe.rynet.data.Usage
 import dev.yzewe.rynet.data.VpnState
 import dev.yzewe.rynet.data.byRemarks
-import dev.yzewe.rynet.plural
-import dev.yzewe.rynet.tr
 import dev.yzewe.rynet.vpn.RynetService
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -135,7 +133,7 @@ class UiState(ctx: Context) {
     var page by mutableStateOf(SettingsPage.Network)
     var screen by mutableStateOf(if (subs.isEmpty()) Screen.AddSub else Screen.Home)
     var speedTarget by mutableStateOf<Selection?>(null)
-    var shown by mutableStateOf<String?>(null)
+    var shown by mutableStateOf(Usage.tab(ctx))
     var refreshAll by mutableStateOf(false)
     var speedNow by mutableStateOf(false)
     private val parsed = androidx.compose.runtime.mutableStateMapOf<String, List<Profile>>()

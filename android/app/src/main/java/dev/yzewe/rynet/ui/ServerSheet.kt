@@ -2,6 +2,23 @@ package dev.yzewe.rynet.ui
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.yzewe.rynet.data.ServiceCheck
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,17 +66,18 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.yzewe.rynet.R
 import dev.yzewe.rynet.core.Native
 import dev.yzewe.rynet.data.Endpoints
 import dev.yzewe.rynet.data.Pings
 import dev.yzewe.rynet.data.Profile
 import dev.yzewe.rynet.data.SpeedTest
-import dev.yzewe.rynet.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -103,7 +121,7 @@ internal fun ServerDetails(
     val serverDns = prefs?.dns?.get(p.remarks).orEmpty()
     if (dns && prefs != null) ServerDnsDialog(p.name, serverDns, onConfirm = { prefs.onDns(p, it) }, onDismiss = { dns = false })
     AppSheet(
-        title = tr("Сервер", "Server"),
+        title = stringResource(R.string.servers_server),
         onDismiss = {
             if (disconnect) onDisconnect?.invoke() else if (connect) onConnect()
             onDismiss()
@@ -119,7 +137,7 @@ internal fun ServerDetails(
                 }
                 when {
                     connected && onDisconnect != null -> PillButton(
-                        tr("Отключиться", "Disconnect"),
+                        stringResource(R.string.servers_disconnect),
                         {
                             disconnect = true
                             close++
@@ -139,10 +157,10 @@ internal fun ServerDetails(
                     ) {
                         Icon(Glyph.Check, null, tint = c.onSecondaryContainer, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonDefaults.MediumContainerHeight)))
-                        Text(tr("Выбран", "Selected"), color = c.onSecondaryContainer, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(stringResource(R.string.servers_selected), color = c.onSecondaryContainer, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
 
-                    else -> PillButton(tr("Подключиться", "Connect"), connectNow, Modifier.weight(1f), enabled = p.supported)
+                    else -> PillButton(stringResource(R.string.servers_connect), connectNow, Modifier.weight(1f), enabled = p.supported)
                 }
             }
         }
@@ -164,7 +182,7 @@ internal fun ServerDetails(
                     Stat(
                         Glyph.Bolt,
                         c.primary,
-                        tr("мс", "ms"),
+                        stringResource(R.string.servers_ms),
                         Segments.row(0, 3),
                         Modifier.weight(1f),
                         ready = ping != null && ping >= 0,
@@ -173,40 +191,42 @@ internal fun ServerDetails(
                             if (waiting) {
                                 LoadingIndicator(Modifier.size(24.dp), color = c.primary)
                             } else {
-                                Icon(Glyph.Refresh, tr("Проверить", "Check"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(50)).clickable(enabled = !pinging, onClick = onCheck))
+                                Icon(Glyph.Refresh, stringResource(R.string.servers_check), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(50)).clickable(enabled = !pinging, onClick = onCheck))
                             }
                         }
                     )
-                    Stat(Glyph.Down, c.primary, tr("Мбит/с", "Mbps"), Segments.row(1, 3), Modifier.weight(1f), ready = (speed?.download ?: 0.0) > 0, value = { StatValue(speed?.download?.takeIf { it > 0 }?.let(::mbps)) })
-                    Stat(Glyph.Up, c.tertiary, tr("Мбит/с", "Mbps"), Segments.row(2, 3), Modifier.weight(1f), ready = (speed?.upload ?: 0.0) > 0, value = { StatValue(speed?.upload?.takeIf { it > 0 }?.let(::mbps)) })
+                    Stat(Glyph.Down, c.primary, stringResource(R.string.servers_mbps), Segments.row(1, 3), Modifier.weight(1f), ready = (speed?.download ?: 0.0) > 0, value = { StatValue(speed?.download?.takeIf { it > 0 }?.let(::mbps)) })
+                    Stat(Glyph.Up, c.tertiary, stringResource(R.string.servers_mbps), Segments.row(2, 3), Modifier.weight(1f), ready = (speed?.upload ?: 0.0) > 0, value = { StatValue(speed?.upload?.takeIf { it > 0 }?.let(::mbps)) })
                 }
             }
             val problem = when {
-                !p.supported -> p.reason?.let { if ("не поддерживается" in it || "not supported" in it) it else tr("Не поддерживается: $it", "Not supported: $it") } ?: tr("Не поддерживается", "Not supported")
+                !p.supported -> p.reason?.let { if ("не поддерживается" in it || "not supported" in it) it else stringResource(R.string.servers_not_supported_reason, it) } ?: stringResource(R.string.servers_not_supported)
                 ping == Pings.FAILED -> error
-                ping == Pings.TIMEOUT -> error ?: tr("Таймаут: сервер не ответил вовремя", "Timeout: the server didn't respond in time")
+                ping == Pings.TIMEOUT -> error ?: stringResource(R.string.servers_ping_timeout)
                 else -> null
             }
             AnimatedVisibility(problem != null) { NoticeBlock(Glyph.Close, problem.orEmpty(), error = true) }
             val pair = prefs == null
             if (p.supported) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(if (pair) Segments.Gap else 8.dp)) {
-                    Action(Glyph.Bolt, tr("Пинг", "Ping"), Modifier.weight(1f), enabled = !pinging, onClick = onCheck)
+                    Action(Glyph.Bolt, stringResource(R.string.servers_ping), Modifier.weight(1f), enabled = !pinging, onClick = onCheck)
                     if (onSpeed != null) {
-                        Action(Glyph.Speed, tr("Скорость", "Speed"), Modifier.weight(if (pair) 2f else 1f)) {
+                        Action(Glyph.Speed, stringResource(R.string.servers_speed), Modifier.weight(if (pair) 2f else 1f)) {
                             speedNext = true
                             close++
                         }
                     }
                     if (prefs != null) {
-                        Action(Glyph.Pin, if (pinned) tr("Закреплён", "Pinned") else tr("Закрепить", "Pin"), Modifier.weight(1f), checked = pinned, toggle = true) { prefs.onPin(p, !pinned) }
+                        Action(Glyph.Pin, if (pinned) stringResource(R.string.servers_pinned_state) else stringResource(R.string.servers_pin), Modifier.weight(1f), checked = pinned, toggle = true) { prefs.onPin(p, !pinned) }
                         Action(Glyph.Globe, dnsName(serverDns), Modifier.weight(1f)) { dns = true }
                     }
                 }
             }
+            val body = prefs?.body
+            if (p.supported && body != null) ServicesBlock(p, body)
             val rows = listOfNotNull<@Composable (Shape) -> Unit>(
                 { shape -> NameRow(p.name, shape) },
-                prefs?.body?.let { { shape -> LinkRow(Glyph.Info, tr("Конфигурация", "Configuration"), tr("Адрес, ключи, транспорт и JSON", "Address, keys, transport and JSON"), shape) { config = true } } },
+                prefs?.body?.let { { shape -> LinkRow(Glyph.Info, stringResource(R.string.servers_configuration), stringResource(R.string.servers_configuration_hint), shape) { config = true } } },
                 p.link?.let { link -> { shape -> ShareRow(p.name, link, shape) } }
             )
             if (rows.isNotEmpty()) {
@@ -219,10 +239,91 @@ internal fun ServerDetails(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ServicesBlock(p: Profile, body: () -> String?) {
+    val c = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+    var result by remember(p.remarks, p.link) { mutableStateOf(ServiceCheck.cached(p)) }
+    var running by remember(p.remarks, p.link) { mutableStateOf(false) }
+    var round by remember(p.remarks, p.link) { mutableIntStateOf(if (result == null) 1 else 0) }
+    LaunchedEffect(round) {
+        if (round == 0) return@LaunchedEffect
+        running = true
+        result = withContext(Dispatchers.IO) { body()?.let { ServiceCheck.run(ctx, it, p) } }
+        running = false
+    }
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.card).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.servers_services), style = MaterialTheme.typography.titleMedium, color = c.onSurface)
+            val open = result?.count { it.value == ServiceCheck.Access.Open }
+            if (open != null && !running) {
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.servers_services_count, open, ServiceCheck.Service.entries.size), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { round++ }, enabled = !running) { Text(stringResource(R.string.servers_check)) }
+        }
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ServiceCheck.Service.entries.forEach { s ->
+                ServiceChip(s, if (running) null else result?.get(s), running, Modifier.weight(if (s == ServiceCheck.Service.ChatGpt) 1.1f else 1f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ServiceChip(s: ServiceCheck.Service, access: ServiceCheck.Access?, running: Boolean, modifier: Modifier) {
+    val c = MaterialTheme.colorScheme
+    val dim by animateFloatAsState(if (access == ServiceCheck.Access.Blocked) 0.55f else 1f, label = "dim")
+    Row(
+        modifier.height(44.dp).clip(RoundedCornerShape(50)).background(c.surfaceContainerHighest).padding(start = 10.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(width = 31.dp, height = 28.dp)) {
+            Icon(painterResource(s.icon), null, tint = c.onSurface.copy(alpha = dim), modifier = Modifier.size(20.dp).align(Alignment.CenterStart))
+            AnimatedContent(
+                if (running) null else access,
+                transitionSpec = { (scaleIn(spring(0.45f, 600f), 0.4f) + fadeIn()) togetherWith fadeOut() },
+                contentAlignment = Alignment.Center,
+                label = "badge",
+                modifier = Modifier.size(14.dp).align(Alignment.BottomEnd)
+            ) { a ->
+                when (a) {
+                    null -> if (running) LoadingIndicator(Modifier.size(14.dp), color = c.primary)
+                    ServiceCheck.Access.Open -> Badge(Glyph.Check, c.primary, c.onPrimary, stringResource(R.string.servers_services_open))
+                    ServiceCheck.Access.Blocked -> Badge(Glyph.Close, c.errorContainer, c.onErrorContainer, stringResource(R.string.servers_services_blocked))
+                    ServiceCheck.Access.Unknown -> Badge(null, c.outlineVariant, c.onSurfaceVariant, stringResource(R.string.servers_services_unknown))
+                }
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        BasicText(
+            s.title,
+            style = MaterialTheme.typography.labelLarge.copy(color = c.onSurface.copy(alpha = dim)),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun Badge(icon: ImageVector?, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, label: String) {
+    Box(Modifier.size(14.dp).clip(RoundedCornerShape(50)).background(bg).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(9.dp)) else BasicText("?", style = MaterialTheme.typography.labelSmall.copy(color = fg, fontSize = 9.sp))
+    }
+}
+
+@Composable
 internal fun dnsName(dns: String) = when {
     dns.isEmpty() -> "DNS"
     dns == Endpoints.DNS_GOOGLE -> "Google"
-    else -> DNS_PRESETS.firstOrNull { it.second == dns }?.first ?: tr("Свой DNS", "Custom DNS")
+    else -> DNS_PRESETS.firstOrNull { it.second == dns }?.first ?: stringResource(R.string.servers_custom_dns)
 }
 
 @Composable
@@ -313,10 +414,10 @@ private fun NameRow(name: String, shape: Shape) {
         RowIcon(Glyph.Tag)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(tr("Имя", "Name"), style = MaterialTheme.typography.bodyLarge, color = c.onSurface)
+            Text(stringResource(R.string.servers_name_label), style = MaterialTheme.typography.bodyLarge, color = c.onSurface)
             Text(name, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         }
-        CircleIconButton(if (copied) Glyph.Check else Glyph.Copy, tr("Скопировать имя", "Copy name"), {
+        CircleIconButton(if (copied) Glyph.Check else Glyph.Copy, stringResource(R.string.servers_copy_name), {
             clipboard.setText(AnnotatedString(name))
             copied = true
         }, container = androidx.compose.ui.graphics.Color.Transparent, tint = if (copied) c.primary else c.onSurfaceVariant)
@@ -344,15 +445,15 @@ private fun ShareRow(name: String, link: String, shape: Shape) {
         RowIcon(Glyph.Link)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(tr("Ссылка", "Link"), style = MaterialTheme.typography.bodyLarge, color = c.onSurface)
+            Text(stringResource(R.string.servers_link), style = MaterialTheme.typography.bodyLarge, color = c.onSurface)
             Text(link.substringBefore("://") + "://" + link.substringAfter("://").substringAfter('@').substringBefore('?').substringBefore('#').substringBefore('/'), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        CircleIconButton(Glyph.Qr, tr("QR-код", "QR code"), { qr = true }, container = androidx.compose.ui.graphics.Color.Transparent, tint = c.onSurfaceVariant)
-        CircleIconButton(if (copied) Glyph.Check else Glyph.Copy, tr("Скопировать ссылку", "Copy link"), {
+        CircleIconButton(Glyph.Qr, stringResource(R.string.servers_qr_code), { qr = true }, container = androidx.compose.ui.graphics.Color.Transparent, tint = c.onSurfaceVariant)
+        CircleIconButton(if (copied) Glyph.Check else Glyph.Copy, stringResource(R.string.servers_copy_link), {
             clipboard.setText(AnnotatedString(link))
             copied = true
         }, container = androidx.compose.ui.graphics.Color.Transparent, tint = if (copied) c.primary else c.onSurfaceVariant)
-        CircleIconButton(Glyph.Share, tr("Поделиться", "Share"), {
+        CircleIconButton(Glyph.Share, stringResource(R.string.servers_share), {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
             runCatching { ctx.startActivity(Intent.createChooser(send, name)) }
         }, container = androidx.compose.ui.graphics.Color.Transparent, tint = c.onSurfaceVariant)
@@ -386,13 +487,14 @@ private fun ConfigSheet(p: Profile, body: (() -> String?)?, onDismiss: () -> Uni
     val c = MaterialTheme.colorScheme
     val clipboard = LocalClipboardManager.current
     val scroll = rememberScrollState()
+    val noSub = stringResource(R.string.servers_no_subscription)
     val config by produceState<Config?>(null, p.remarks) {
         value = withContext(Dispatchers.IO) {
-            val text = body?.invoke() ?: return@withContext Config(emptyList(), null, tr("Нет подписки", "No subscription"))
+            val text = body?.invoke() ?: return@withContext Config(emptyList(), null, noSub)
             runCatching { parseConfig(Native.details(text, p.remarks)) }.getOrElse { Config(emptyList(), null, it.message ?: it.toString()) }
         }
     }
-    AppSheet(title = tr("Конфигурация", "Configuration"), onDismiss = onDismiss, topDivider = scroll.canScrollBackward, fillMaxHeight = true) {
+    AppSheet(title = stringResource(R.string.servers_configuration), onDismiss = onDismiss, topDivider = scroll.canScrollBackward, fillMaxHeight = true) {
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val cfg = config
             when {
@@ -449,7 +551,7 @@ private fun ConfigLine(r: ConfigRow, shape: Shape, onCopy: () -> Unit) {
             if (r.secret) {
                 CircleIconButton(
                     if (shown) Glyph.EyeOff else Glyph.Eye,
-                    tr("Показать", "Show"),
+                    stringResource(R.string.servers_show),
                     { shown = !shown },
                     container = androidx.compose.ui.graphics.Color.Transparent,
                     tint = c.onSurfaceVariant
@@ -469,7 +571,7 @@ private fun CopyIcon(onCopy: () -> Unit) {
             done = false
         }
     }
-    CircleIconButton(if (done) Glyph.Check else Glyph.Copy, tr("Скопировать", "Copy"), {
+    CircleIconButton(if (done) Glyph.Check else Glyph.Copy, stringResource(R.string.servers_copy), {
         onCopy()
         done = true
     }, container = androidx.compose.ui.graphics.Color.Transparent, tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -482,11 +584,11 @@ private fun JsonCard(json: String, onCopy: () -> Unit) {
     val lines = json.lines()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Segments.Outer)).background(c.card).animateContentSize().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Конфиг JSON", "Config JSON"), style = MaterialTheme.typography.titleSmall, color = c.onSurface, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.servers_config_json), style = MaterialTheme.typography.titleSmall, color = c.onSurface, modifier = Modifier.weight(1f))
             CopyIcon(onCopy)
             CircleIconButton(
                 if (open) Glyph.ArrowUp else Glyph.ArrowDown,
-                if (open) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand"),
+                if (open) stringResource(R.string.servers_collapse) else stringResource(R.string.servers_expand),
                 { open = !open },
                 container = androidx.compose.ui.graphics.Color.Transparent,
                 tint = c.onSurfaceVariant

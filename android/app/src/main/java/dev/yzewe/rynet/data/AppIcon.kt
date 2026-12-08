@@ -4,17 +4,15 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import dev.yzewe.rynet.R
-import dev.yzewe.rynet.tr
 
-enum class AppIcon(private val ruTitle: String, private val enTitle: String, private val alias: String, val res: Int, val notif: Int) {
-    Classic("Классика", "Classic", "MainActivity", R.mipmap.ic_launcher, R.drawable.ic_shield),
-    Cat("Котик", "Kitty", "IconCat", R.mipmap.ic_launcher_cat, R.drawable.ic_notif_cat),
-    Vector("Вектор", "Vector", "IconLayout", R.mipmap.ic_launcher_vector, R.drawable.ic_notif_vector),
-    G26("Google ’26", "Google ’26", "IconG26", R.mipmap.ic_launcher_g26, R.drawable.ic_notif_g26),
-    Dots("Растр", "Dots", "IconDots", R.mipmap.ic_launcher_dots, R.drawable.ic_notif_dots);
-
-    val title: String get() = tr(ruTitle, enTitle)
+enum class AppIcon(@StringRes val title: Int, private val alias: String, val res: Int, val notif: Int) {
+    Classic(R.string.settings_icon_classic, "MainActivity", R.mipmap.ic_launcher, R.drawable.ic_shield),
+    Cat(R.string.settings_icon_cat, "IconCat", R.mipmap.ic_launcher_cat, R.drawable.ic_notif_cat),
+    Vector(R.string.settings_icon_vector, "IconLayout", R.mipmap.ic_launcher_vector, R.drawable.ic_notif_vector),
+    G26(R.string.settings_icon_g26, "IconG26", R.mipmap.ic_launcher_g26, R.drawable.ic_notif_g26),
+    Dots(R.string.settings_icon_dots, "IconDots", R.mipmap.ic_launcher_dots, R.drawable.ic_notif_dots);
 
     private fun component(ctx: Context) = ComponentName(ctx.packageName, "dev.yzewe.rvpn.ui.$alias")
 
