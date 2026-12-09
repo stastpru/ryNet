@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -455,8 +456,12 @@ private fun Bar(onSpeed: (() -> Unit)?, onSettings: () -> Unit, look: Look) {
             if (onSpeed != null) BarButton(Glyph.Speed, stringResource(R.string.home_speed), look, onSpeed)
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_shield), null, tint = look.icon, modifier = Modifier.size(24.dp))
-            Text("ryNet", color = look.icon, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 2.dp))
+            Icon(
+                painterResource(R.drawable.ic_lockup),
+                stringResource(R.string.app_name),
+                tint = look.icon,
+                modifier = Modifier.offset(y = 3.25.dp).size(width = 83.dp, height = 26.49.dp)
+            )
         }
         BarButton(Glyph.Settings, stringResource(R.string.home_settings), look, onSettings)
     }
@@ -598,8 +603,9 @@ private fun GrainStatus(d: HomeData, act: HomeActions, clock: State<Long>, look:
                     Spacer(Modifier.width(6.dp))
                 }
             }
+            val head = if (on) d.exit?.ip ?: d.title else d.title
             Text(
-                if (since != null) d.title + " · " + uptime(LocalResources.current, (clock.value - since).coerceAtLeast(0)) else d.title,
+                if (since != null) head + " · " + uptime(LocalResources.current, (clock.value - since).coerceAtLeast(0)) else head,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
                 color = look.sub,
                 maxLines = 1,
@@ -678,7 +684,7 @@ private fun GrainServerCard(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val second = when {
                             d.autoOn -> listOf(stringResource(R.string.home_auto), d.autoSub.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
-                            on && d.exit != null -> d.exit.ip
+                            on && d.exit != null -> d.title
                             d.info == ServerInfo.Description -> profile.description ?: profile.kind
                             d.info == ServerInfo.Protocol -> profile.kind
                             else -> null

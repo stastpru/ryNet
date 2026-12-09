@@ -67,4 +67,5 @@
     <string name="plugins_keep">Keep</string>
     <string name="plugins_remove_text_servers">Its servers will disappear from the list</string>
     <string name="settings_network_other">Other</string>
+    <string name="plugins_open_failed">Couldn\'t open the file. Pick it in ryNet with Install plugin</string>
 </resources>

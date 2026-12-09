@@ -1,7 +1,7 @@
 {
   "id": "dev.rynet.mullvad",
   "name": "Mullvad VPN",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 1,
   "author": "yzewe",
   "homepage": "https://mullvad.net",

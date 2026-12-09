@@ -294,7 +294,12 @@ private fun FooterBand(version: String, onDiag: () -> Unit, bottom: Dp) {
             .padding(top = wave * 2 + 24.dp, bottom = bottom + 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("ryNet", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = c.primary, maxLines = 1)
+        Icon(
+            androidx.compose.ui.res.painterResource(dev.yzewe.rynet.R.drawable.ic_wordmark),
+            stringResource(R.string.app_name),
+            tint = c.primary,
+            modifier = Modifier.padding(bottom = 4.dp).size(width = 70.3.dp, height = 29.2.dp)
+        )
         Text(
             stringResource(R.string.settings_version, version),
             style = MaterialTheme.typography.bodyMedium,
@@ -620,11 +625,16 @@ private fun Footer(version: String, onDiag: () -> Unit) {
             drawPath(path, c.outline, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
         }
         Spacer(Modifier.height(10.dp))
-        Text(
-            "ryNet $version",
-            style = MaterialTheme.typography.labelMedium,
-            color = c.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                androidx.compose.ui.res.painterResource(dev.yzewe.rynet.R.drawable.ic_wordmark),
+                stringResource(R.string.app_name),
+                tint = c.onSurfaceVariant,
+                modifier = Modifier.offset(y = 1.63.dp).size(width = 31.97.dp, height = 13.26.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(version, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+        }
     }
 }
 

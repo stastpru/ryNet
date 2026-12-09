@@ -122,7 +122,7 @@ impl Ctx {
             return Err(denied("no network here"));
         }
         if self.chained() {
-            return Err((err::UNSUPPORTED, "UDP and QUIC can't go through dialerProxy".into()));
+            return Err((err::UNSUPPORTED, crate::lang::t("с цепочкой плагину доступен только TCP", "with a chain the plugin can only use TCP").into()));
         }
         let server = self.allow_host(host)?;
         let h = host.trim_start_matches('[').trim_end_matches(']');

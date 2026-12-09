@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.IntentCompat
+import dev.yzewe.rynet.R
 
 class PluginFileActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,7 +16,9 @@ class PluginFileActivity : Activity() {
             else -> null
         }
         if (file != null && file.scheme == "content" && file.authority?.startsWith(packageName) != true) {
-            startActivity(SettingsActivity.installPlugin(this, file))
+            runCatching { startActivity(SettingsActivity.installPlugin(this, file)) }.onFailure {
+                android.widget.Toast.makeText(this, getString(R.string.plugins_open_failed), android.widget.Toast.LENGTH_LONG).show()
+            }
         }
         finish()
     }

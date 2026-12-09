@@ -181,7 +181,7 @@ private class VertexSink : DotSink {
     fun begin(capacity: Int) {
         if (xy.size < capacity * 8) {
             xy = FloatArray(capacity * 8)
-            colors = IntArray(capacity * 4)
+            colors = IntArray(capacity * 8)
             uv = FloatArray(capacity * 8)
             val s = SPRITE.toFloat()
             for (i in 0 until capacity) {

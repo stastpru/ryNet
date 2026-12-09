@@ -571,6 +571,7 @@ impl Wg {
     }
 
     async fn connect_udp(&self) {
+        let mut refused = 0;
         loop {
             let r = &self.s.routes[self.route.get() % self.s.routes.len()];
             match Pipe::open(r, &self.public, &self.s.peer).await {
@@ -582,10 +583,24 @@ impl Wg {
                     return;
                 }
                 Err(e) => {
-                    sdk::warn!("{}: {e}", r.label());
+                    let unsupported = e.code == sdk::abi::err::UNSUPPORTED;
+                    if unsupported {
+                        refused += 1;
+                    }
                     if self.s.routes.len() > 1 {
                         self.route.set(self.route.get() + 1);
+                        if unsupported && refused < self.s.routes.len() {
+                            sdk::debug!("{}: {e}", r.label());
+                            continue;
+                        }
                     }
+                    if unsupported {
+                        refused = 0;
+                        sdk::error!("{e}");
+                        sdk::sleep(30_000).await;
+                        continue;
+                    }
+                    sdk::warn!("{}: {e}", r.label());
                     sdk::sleep(2000).await;
                 }
             }
