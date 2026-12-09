@@ -43,6 +43,11 @@ class Snackbars {
     internal data class Msg(@StringRes val title: Int, val body: String, val copy: Boolean = true, val id: Long = System.nanoTime())
 
     fun error(body: String) = show(R.string.snackbar_error, body)
+
+    fun warn(body: String) {
+        current = Msg(R.string.snackbar_error, body, copy = false)
+    }
+
     fun notice(body: String) {
         current = Msg(R.string.snackbar_done, body, copy = false)
     }
